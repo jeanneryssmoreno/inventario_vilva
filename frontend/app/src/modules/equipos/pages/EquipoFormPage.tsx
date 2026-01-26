@@ -9,6 +9,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import EquipoForm, { type EquipoFormValues } from '../components/EquipoForm';
 import { createEquipo, updateEquipo, getEquipo, type CreateEquipoDto } from '../../../services/equiposService';
 import { getSede } from '../../../services/sedesService';
+import { getAlmacenesBySede, type Almacen } from '../../../services/almacenesService';
 
 const EquipoFormPage = () => {
     const { empresaId, sedeId, almacenId, equipoId } = useParams();
@@ -19,28 +20,35 @@ const EquipoFormPage = () => {
     const [departamento, setDepartamento] = useState<string>('');
     const [codigoEmpresa, setCodigoEmpresa] = useState<string>('');
     const [loadingSede, setLoadingSede] = useState(true);
+    const [almacenes, setAlmacenes] = useState<Almacen[]>([]);
 
     const isEditing = !!equipoId;
 
-    // Fetch Sede Info
+    // Fetch Sede & Almacenes Info
     useEffect(() => {
-        const fetchSede = async () => {
+        const fetchSedeData = async () => {
             if (!sedeId) {
                 setLoadingSede(false);
                 return;
             }
             try {
-                const sedeData = await getSede(sedeId);
+                // Paralelizar carga de sede y almacenes
+                const [sedeData, almacenesData] = await Promise.all([
+                    getSede(sedeId),
+                    getAlmacenesBySede(sedeId)
+                ]);
+                
                 setDepartamento(sedeData.departamento ?? 'N/A');
                 setCodigoEmpresa(sedeData.codigo_empresa ?? 'N/A');
+                setAlmacenes(almacenesData);
             } catch (err) {
-                console.error('Error al obtener sede:', err);
-                setError('Error al cargar información de la sede');
+                console.error('Error al obtener datos de la sede/almacenes:', err);
+                setError('Error al cargar información contextual');
             } finally {
                 setLoadingSede(false);
             }
         };
-        fetchSede();
+        fetchSedeData();
     }, [sedeId]);
 
     // Fetch Equipo Info if Editing
@@ -126,6 +134,15 @@ const EquipoFormPage = () => {
         }
     }, [navigate, empresaId, sedeId]);
 
+    const handleAlmacenChange = useCallback((nuevoAlmacenId: string) => {
+        if (empresaId && sedeId) {
+            const path = isEditing 
+                ? `/empresas/${empresaId}/centros/${sedeId}/almacenes/${nuevoAlmacenId}/equipos/${equipoId}/editar`
+                : `/empresas/${empresaId}/centros/${sedeId}/almacenes/${nuevoAlmacenId}/equipos/nuevo`;
+            navigate(path);
+        }
+    }, [navigate, empresaId, sedeId, isEditing, equipoId]);
+
     if (loadingSede || (isEditing && loadingEquipo)) {
         return (
             <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
@@ -151,6 +168,9 @@ const EquipoFormPage = () => {
                 onSubmit={handleSubmit} 
                 onCancel={handleCancel}
                 onGoToAlmacenes={handleGoToAlmacenes}
+                almacenes={almacenes}
+                almacenIdActual={almacenId}
+                onAlmacenChange={handleAlmacenChange}
                 departamento={departamento}
                 codigoEmpresa={codigoEmpresa}
             />

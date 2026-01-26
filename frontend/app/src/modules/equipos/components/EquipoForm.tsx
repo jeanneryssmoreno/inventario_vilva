@@ -1,3 +1,4 @@
+import { useState, type MouseEvent } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
@@ -5,6 +6,10 @@ import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import Paper from '@mui/material/Paper';
 import Button from '@mui/material/Button';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import { type Almacen } from '../../../services/almacenesService';
 
 export type EquipoFormValues = {
     usuario: {
@@ -34,6 +39,9 @@ interface EquipoFormProps {
     onSubmit: (values: EquipoFormValues) => void;
     onCancel?: () => void;
     onGoToAlmacenes?: () => void;
+    almacenes?: Almacen[];
+    almacenIdActual?: string;
+    onAlmacenChange?: (id: string) => void;
     departamento?: string; // Departamento heredado de la sede (solo lectura)
     codigoEmpresa?: string; // Código de empresa heredado (solo lectura)
 }
@@ -43,9 +51,28 @@ const EquipoForm = ({
     onSubmit, 
     onCancel,
     onGoToAlmacenes,
+    almacenes = [],
+    almacenIdActual,
+    onAlmacenChange,
     departamento = '', 
     codigoEmpresa = '' 
 }: EquipoFormProps) => {
+    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const open = Boolean(anchorEl);
+
+    const handleMenuOpen = (event: MouseEvent<HTMLButtonElement>) => {
+        setAnchorEl(event.currentTarget);
+    };
+
+    const handleMenuClose = () => {
+        setAnchorEl(null);
+    };
+
+    const handleSelectAlmacen = (id: string) => {
+        onAlmacenChange?.(id);
+        handleMenuClose();
+    };
+
     const { control, handleSubmit } = useForm<EquipoFormValues>({
         defaultValues: {
             usuario: {
@@ -327,9 +354,32 @@ const EquipoForm = ({
                     <Button variant="outlined" color="inherit" onClick={onCancel}>
                         Cancelar
                     </Button>
-                    <Button variant="outlined" color="warning" onClick={onGoToAlmacenes}>
-                        Ir a almacenes
+                    <Button 
+                        variant="outlined" 
+                        color="warning" 
+                        onClick={handleMenuOpen}
+                        endIcon={<ArrowDropDownIcon />}
+                    >
+                        Almacén: {almacenes.find(a => a.id_almacen === almacenIdActual)?.nombre || 'Seleccionar'}
                     </Button>
+                    <Menu
+                        anchorEl={anchorEl}
+                        open={open}
+                        onClose={handleMenuClose}
+                    >
+                        <MenuItem onClick={onGoToAlmacenes} sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
+                            Ver todos los almacenes...
+                        </MenuItem>
+                        {almacenes.map((almacen) => (
+                            <MenuItem 
+                                key={almacen.id_almacen} 
+                                onClick={() => handleSelectAlmacen(almacen.id_almacen)}
+                                selected={almacen.id_almacen === almacenIdActual}
+                            >
+                                {almacen.nombre}
+                            </MenuItem>
+                        ))}
+                    </Menu>
                     <Button type="submit" variant="contained" color="primary">
                         Guardar
                     </Button>
