@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model empresas {
+  id_empresa     BigInt   @id @default(autoincrement())
+  codigo_empresa String   @unique
+  nombre         String
+  razon_social   String?
+  nit            String?  @unique
+  telefono       String?
+  email          String?
+  direccion      String?
+  activo         Boolean  @default(true)
+  fecha_creacion DateTime @default(now()) @db.Timestamptz(6)
+  sedes          sedes[]
+
+  @@index([codigo_empresa], map: "idx_empresas_codigo")
+  @@index([activo], map: "idx_empresas_activo")
+}
+
+model empleados {
+  id_empleados    BigInt    @id @default(autoincrement())
+  nombre_completo String
+  cedula          String    @unique
+  equipos         equipos[]
+
+  @@index([cedula], map: "idx_empleados_cedula")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model equipos {
+  id_equipos                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo_id                    BigInt?
+  marca_id                   BigInt?
+  sede_id                    BigInt?
+  empleado_id                BigInt?
+  modelo                     String?
+  serial                     String            @unique
+  numero_activo              String?           @unique
+  hostname                   String?           @unique
+  ip_address                 String?
+  tipo_ip                    String?           @default("N/A")
+  estado                     String?           @default("Operativo")
+  usuario_pc                 String?
+  procesador                 String?
+  ram                        String?
+  disco                      String?
+  sistema_operativo          String?
+  observaciones              String?
+  fecha_compra               DateTime?         @db.Date
+  fecha_registro             DateTime?         @default(now()) @db.Timestamptz(6)
+  fecha_ultima_actualizacion DateTime?         @default(now()) @db.Timestamptz(6)
+  almacen_id                 BigInt?
+  almacenes                  almacenes?        @relation(fields: [almacen_id], references: [id_almacen], onUpdate: NoAction)
+  empleados                  empleados?        @relation(fields: [empleado_id], references: [id_empleados], onUpdate: NoAction)
+  marcas                     marcas?           @relation(fields: [marca_id], references: [id_marca], onUpdate: NoAction)
+  sedes                      sedes?            @relation(fields: [sede_id], references: [id_sedes], onUpdate: NoAction)
+  tipos_de_equipos           tipos_de_equipos? @relation(fields: [tipo_id], references: [id_tipos_equipos], onUpdate: NoAction)
+
+  @@index([empleado_id], map: "idx_equipos_empleado")
+  @@index([hostname], map: "idx_equipos_hostname")
+  @@index([marca_id], map: "idx_equipos_marca")
+  @@index([sede_id], map: "idx_equipos_sede")
+  @@index([almacen_id], map: "idx_equipos_almacen")
+  @@index([serial], map: "idx_equipos_serial")
+  @@index([tipo_id], map: "idx_equipos_tipo")
+}
+
+model marcas {
+  id_marca BigInt    @id @default(autoincrement())
+  nombre   String    @unique
+  equipos  equipos[]
+}
+
+model sedes {
+  id_sedes       BigInt      @id @default(autoincrement())
+  nombre         String
+  departamento   String
+  localidad      String?
+  activo         Boolean     @default(true)
+  codigo_sede    String?
+  direccion      String?
+  empresa_id     BigInt?
+  fecha_creacion DateTime    @default(now()) @db.Timestamptz(6)
+  telefono       String?
+  almacenes      almacenes[]
+  equipos        equipos[]
+  empresas       empresas?   @relation(fields: [empresa_id], references: [id_empresa], onUpdate: NoAction)
+
+  @@index([empresa_id], map: "idx_sedes_empresa")
+  @@index([departamento], map: "idx_sedes_departamento")
+}
+
+model almacenes {
+  id_almacen     BigInt    @id @default(autoincrement())
+  sede_id        BigInt
+  departamento   String
+  codigo_almacen String?
+  nombre         String
+  descripcion    String?
+  capacidad      Decimal?  @db.Decimal(10, 2)
+  unidad_medida  String?
+  responsable    String?
+  activo         Boolean   @default(true)
+  fecha_creacion DateTime  @default(now()) @db.Timestamptz(6)
+  sedes          sedes     @relation(fields: [sede_id], references: [id_sedes], onUpdate: NoAction)
+  equipos        equipos[]
+
+  @@index([sede_id], map: "idx_almacenes_sede")
+  @@index([departamento], map: "idx_almacenes_departamento")
+}
+
+model tipos_de_equipos {
+  id_tipos_equipos BigInt    @id @default(autoincrement())
+  nombre           String    @unique
+  equipos          equipos[]
+}
