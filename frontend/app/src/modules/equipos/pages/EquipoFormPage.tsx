@@ -1,0 +1,169 @@
+import { useCallback, useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
+import Snackbar from '@mui/material/Snackbar';
+import CircularProgress from '@mui/material/CircularProgress';
+import EquipoForm, { type EquipoFormValues } from '../components/EquipoForm';
+import { createEquipo, updateEquipo, getEquipo, type CreateEquipoDto } from '../../../services/equiposService';
+import { getSede } from '../../../services/sedesService';
+
+const EquipoFormPage = () => {
+    const { empresaId, sedeId, almacenId, equipoId } = useParams();
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const [error, setError] = useState<string | null>(null);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
+    const [departamento, setDepartamento] = useState<string>('');
+    const [codigoEmpresa, setCodigoEmpresa] = useState<string>('');
+    const [loadingSede, setLoadingSede] = useState(true);
+
+    const isEditing = !!equipoId;
+
+    // Fetch Sede Info
+    useEffect(() => {
+        const fetchSede = async () => {
+            if (!sedeId) {
+                setLoadingSede(false);
+                return;
+            }
+            try {
+                const sedeData = await getSede(sedeId);
+                setDepartamento(sedeData.departamento ?? 'N/A');
+                setCodigoEmpresa(sedeData.codigo_empresa ?? 'N/A');
+            } catch (err) {
+                console.error('Error al obtener sede:', err);
+                setError('Error al cargar información de la sede');
+            } finally {
+                setLoadingSede(false);
+            }
+        };
+        fetchSede();
+    }, [sedeId]);
+
+    // Fetch Equipo Info if Editing
+    const { data: equipo, isLoading: loadingEquipo } = useQuery({
+        queryKey: ['equipo', equipoId],
+        queryFn: () => getEquipo(equipoId!),
+        enabled: isEditing,
+    });
+
+    const mutation = useMutation({
+        mutationFn: (data: CreateEquipoDto) => {
+            if (isEditing && equipoId) {
+                return updateEquipo(equipoId, data);
+            }
+            return createEquipo(data);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['equipos'] });
+            setSuccessMsg(isEditing ? 'Equipo actualizado exitosamente' : 'Equipo creado exitosamente');
+            setTimeout(() => navigate(-1), 1500);
+        },
+        onError: (err: Error) => {
+            setError(err.message || `Error al ${isEditing ? 'actualizar' : 'crear'} el equipo`);
+        },
+    });
+
+    const handleSubmit = useCallback(
+        (values: EquipoFormValues) => {
+            const dto: CreateEquipoDto = {
+                hostname: values.usuario.hot || undefined,
+                ip_address: values.usuario.ip || undefined,
+                numero_activo: values.equipo.numeroActivo || undefined,
+                modelo: values.equipo.modelo || undefined,
+                serial: values.equipo.serial,
+                almacen_id: almacenId ? Number(almacenId) : undefined,
+                sede_id: sedeId ? Number(sedeId) : undefined,
+                usuario_pc: values.equipo.usuarioPc || undefined,
+                procesador: values.especificaciones.procesador || undefined,
+                ram: values.especificaciones.ram || undefined,
+                disco: values.especificaciones.disco || undefined,
+                sistema_operativo: values.especificaciones.sistemaOperativo || undefined,
+            };
+
+            mutation.mutate(dto);
+        },
+        [almacenId, mutation, sedeId]
+    );
+
+    const initialValues: Partial<EquipoFormValues> | undefined = equipo ? {
+        usuario: {
+            departamento: departamento, // Se actualizará con el valor real
+            nombre: equipo.empleados?.nombre_completo ?? '',
+            hot: equipo.hostname ?? '',
+            ip: equipo.ip_address ?? '',
+        },
+        equipo: {
+            usuarioPc: equipo.usuario_pc ?? '',
+            numeroActivo: equipo.numero_activo ?? '',
+            tipoEquipo: equipo.tipos_de_equipos?.nombre ?? '',
+            marca: equipo.marcas?.nombre ?? '',
+            modelo: equipo.modelo ?? '',
+            serial: equipo.serial,
+        },
+        especificaciones: {
+            procesador: equipo.procesador ?? '',
+            ram: equipo.ram ?? '',
+            disco: equipo.disco ?? '',
+            sistemaOperativo: equipo.sistema_operativo ?? '',
+        }
+    } : undefined;
+
+    const handleCancel = useCallback(() => {
+        if (empresaId && sedeId && almacenId) {
+            navigate(`/empresas/${empresaId}/centros/${sedeId}/almacenes/${almacenId}/equipos`);
+        } else {
+            navigate(-1);
+        }
+    }, [navigate, empresaId, sedeId, almacenId]);
+
+    const handleGoToAlmacenes = useCallback(() => {
+        if (empresaId && sedeId) {
+            navigate(`/empresas/${empresaId}/centros/${sedeId}/almacenes`);
+        }
+    }, [navigate, empresaId, sedeId]);
+
+    if (loadingSede || (isEditing && loadingEquipo)) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    return (
+        <Box>
+            <Typography variant="h5" gutterBottom>
+                {isEditing ? 'Editar equipo' : 'Registrar nuevo equipo'}
+            </Typography>
+
+            {error && (
+                <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+                    {error}
+                </Alert>
+            )}
+
+            <EquipoForm 
+                defaultValues={initialValues}
+                onSubmit={handleSubmit} 
+                onCancel={handleCancel}
+                onGoToAlmacenes={handleGoToAlmacenes}
+                departamento={departamento}
+                codigoEmpresa={codigoEmpresa}
+            />
+
+            <Snackbar
+                open={!!successMsg}
+                autoHideDuration={1500}
+                onClose={() => setSuccessMsg(null)}
+            >
+                <Alert severity="success">{successMsg}</Alert>
+            </Snackbar>
+        </Box>
+    );
+};
+
+export default EquipoFormPage;
