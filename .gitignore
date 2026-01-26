@@ -2,7 +2,6 @@
 # Ignora node_modules en la raíz y en cualquier subcarpeta (front y back)
 **/node_modules/
 node_modules/
-# package-lock.json
 yarn.lock
 
 # --- FRONTEND (Next.js / React) ---
