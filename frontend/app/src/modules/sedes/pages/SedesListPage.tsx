@@ -6,7 +6,6 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import CardActions from '@mui/material/CardActions';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -16,7 +15,6 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
@@ -24,6 +22,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Tooltip from '@mui/material/Tooltip';
+import { alpha } from '@mui/material/styles';
 import { getSedes, getSedesByEmpresa, deleteSede } from '../../../services/sedesService';
 import type { Sede } from '../../../services/sedesService';
 import SedeFormDialog from '../components/SedeFormDialog';
@@ -91,106 +90,136 @@ const SedesListPage = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Box display="flex" alignItems="center" gap={2}>
-                    {empresaId && (
-                        <IconButton onClick={() => navigate('/empresas')}>
-                            <ArrowBackIcon />
-                        </IconButton>
-                    )}
-                    <Typography variant="h4">
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
+                <Box>
+                    <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
                         {empresaId ? 'Centros de la Empresa' : 'Centros'}
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Gestiona los centros de distribución y sedes operativas.
                     </Typography>
                 </Box>
                 <Button
                     variant="contained"
                     startIcon={<AddIcon />}
                     onClick={() => setFormDialog({ open: true })}
+                    sx={{ height: 'fit-content' }}
                 >
                     Nuevo Centro
                 </Button>
             </Box>
 
-            <Grid container spacing={3}>
+            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
                 {data?.map((sede) => (
-                    <Grid size={{ xs: 12, md: 6 }} key={sede.id_sedes}>
+                    <Grid size={{ xs: 12, md: 6, lg: 4 }} key={sede.id_sedes}>
                         <Card
-                            variant="outlined"
                             sx={{
-                                height: '100%',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                transition: 'all 0.3s',
-                                '&:hover': {
-                                    boxShadow: 3,
-                                    transform: 'translateY(-4px)'
-                                }
+                                height: '100%',
                             }}
                         >
-                            <CardContent sx={{ flexGrow: 1, pb: 2 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                                    <LocationOnIcon sx={{ mr: 1.5, mt: 0.5, color: 'primary.main' }} />
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        <Box display="flex" justifyContent="space-between" alignItems="start">
-                                            <Box>
-                                                <Typography variant="h6" gutterBottom sx={{ mb: 1 }}>
-                                                    {sede.nombre}
-                                                </Typography>
-                                                <Chip
-                                                    label={sede.activo ? 'Activo' : 'Inactivo'}
-                                                    color={sede.activo ? 'success' : 'default'}
-                                                    size="small"
-                                                />
-                                            </Box>
-                                            <Box display="flex" gap={0.5}>
-                                                <Tooltip title="Editar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="primary"
-                                                        onClick={() => setFormDialog({ open: true, sede })}
-                                                    >
-                                                        <EditIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Eliminar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="error"
-                                                        onClick={() => handleDelete(sede.id_sedes)}
-                                                    >
-                                                        <DeleteIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            </Box>
-                                        </Box>
+                            <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                                    <Box sx={{ 
+                                        width: 48, 
+                                        height: 48, 
+                                        borderRadius: '12px', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        justifyContent: 'center',
+                                        backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                                        color: 'primary.main'
+                                    }}>
+                                        <LocationOnIcon />
+                                    </Box>
+                                    <Box display="flex" gap={0.5}>
+                                        <Tooltip title="Editar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => setFormDialog({ open: true, sede })}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) } }}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title="Eliminar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleDelete(sede.id_sedes)}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: (theme) => alpha(theme.palette.error.main, 0.05) } }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
                                     </Box>
                                 </Box>
-                                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                                    <strong>Código:</strong> {sede.codigo_sede ?? '-'}
+
+                                <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>
+                                    {sede.nombre}
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                                    <strong>Código Empresa:</strong> {sede.codigo_empresa ?? '-'}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                                    <strong>Departamento:</strong> {sede.departamento ?? '-'}
-                                </Typography>
-                                {sede.direccion && (
-                                    <Typography variant="body2" color="text.secondary">
-                                        <strong>Dirección:</strong> {sede.direccion}
-                                    </Typography>
-                                )}
+
+                                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                                    <Chip
+                                        label={sede.activo ? 'Activo' : 'Inactivo'}
+                                        size="small"
+                                        sx={{ 
+                                            fontWeight: 600,
+                                            height: 24,
+                                            backgroundColor: (theme) => sede.activo ? theme.palette.success.light : alpha(theme.palette.text.secondary, 0.1),
+                                            color: (theme) => sede.activo ? theme.palette.success.main : 'text.secondary',
+                                        }}
+                                    />
+                                    {sede.codigo_sede && (
+                                        <Chip
+                                            label={sede.codigo_sede}
+                                            size="small"
+                                            variant="outlined"
+                                            sx={{ height: 24, fontWeight: 500, borderColor: 'divider' }}
+                                        />
+                                    )}
+                                </Box>
+
+                                <Grid container spacing={2}>
+                                    {sede.departamento && (
+                                        <Grid size={{ xs: 12 }}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
+                                                Departamento
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                {sede.departamento}
+                                            </Typography>
+                                        </Grid>
+                                    )}
+                                    {sede.direccion && (
+                                        <Grid size={{ xs: 12 }}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
+                                                Dirección
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                {sede.direccion}
+                                            </Typography>
+                                        </Grid>
+                                    )}
+                                </Grid>
                             </CardContent>
-                            <CardActions sx={{ p: 2, pt: 0 }}>
+                            
+                            <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
                                 <Button
-                                    size="medium"
-                                    variant="contained"
+                                    variant="text"
                                     endIcon={<ArrowForwardIcon />}
                                     fullWidth
                                     onClick={() => navigate(`/empresas/${empresaId || sede.empresa_id}/centros/${sede.id_sedes}/almacenes`)}
+                                    sx={{ 
+                                        justifyContent: 'space-between',
+                                        py: 1,
+                                        fontWeight: 700,
+                                        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) }
+                                    }}
                                 >
-                                    Ver almacenes
+                                    Gestionar almacenes
                                 </Button>
-                            </CardActions>
+                            </Box>
                         </Card>
                     </Grid>
                 ))}

@@ -6,7 +6,6 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import CardActions from '@mui/material/CardActions';
 import CircularProgress from '@mui/material/CircularProgress';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -15,7 +14,6 @@ import WarehouseIcon from '@mui/icons-material/Warehouse';
 import PersonIcon from '@mui/icons-material/Person';
 import LocationCityIcon from '@mui/icons-material/LocationCity';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -26,6 +24,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Tooltip from '@mui/material/Tooltip';
+import { alpha } from '@mui/material/styles';
 import { getAlmacenes, getAlmacenesBySede, deleteAlmacen } from '../../../services/almacenesService';
 import type { Almacen } from '../../../services/almacenesService';
 import AlmacenFormDialog from '../components/AlmacenFormDialog';
@@ -94,15 +93,13 @@ const AlmacenesListPage = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Box display="flex" alignItems="center" gap={2}>
-                    {empresaId && sedeId && (
-                        <IconButton onClick={() => navigate(`/empresas/${empresaId}/centros`)}>
-                            <ArrowBackIcon />
-                        </IconButton>
-                    )}
-                    <Typography variant="h4">
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
+                <Box>
+                    <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
                         Almacenes
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Gestiona los inventarios físicos y los responsables de cada depósito.
                     </Typography>
                 </Box>
                 {sedeId && (
@@ -110,110 +107,134 @@ const AlmacenesListPage = () => {
                         variant="contained"
                         startIcon={<AddIcon />}
                         onClick={() => setFormDialog({ open: true })}
+                        sx={{ height: 'fit-content' }}
                     >
                         Nuevo Almacén
                     </Button>
                 )}
             </Box>
 
-            <Grid container spacing={3}>
+            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
                 {data?.map((almacen) => (
-                    <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4 }} key={almacen.id_almacen.toString()}>
+                    <Grid size={{ xs: 12, md: 6, lg: 4 }} key={almacen.id_almacen.toString()}>
                         <Card
-                            variant="outlined"
                             sx={{
-                                height: '100%',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                transition: 'all 0.3s',
-                                '&:hover': {
-                                    boxShadow: 3,
-                                    transform: 'translateY(-4px)'
-                                }
+                                height: '100%',
                             }}
                         >
-                            <CardContent sx={{ flexGrow: 1, pb: 2 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                                    <WarehouseIcon sx={{ mr: 1.5, mt: 0.5, color: 'primary.main' }} />
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        <Box display="flex" justifyContent="space-between" alignItems="start">
-                                            <Box>
-                                                <Typography variant="h6" gutterBottom sx={{ mb: 0 }}>
-                                                    {almacen.nombre ?? '-'}
-                                                </Typography>
-                                                <Chip
-                                                    label={almacen.activo ? 'Activo' : 'Inactivo'}
-                                                    color={almacen.activo ? 'success' : 'default'}
-                                                    size="small"
-                                                    sx={{ mt: 0.5 }}
-                                                />
-                                            </Box>
-                                            <Box display="flex" gap={0.5}>
-                                                <Tooltip title="Editar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="primary"
-                                                        onClick={() => setFormDialog({ open: true, almacen })}
-                                                    >
-                                                        <EditIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Eliminar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="error"
-                                                        onClick={() => handleDelete(almacen.id_almacen)}
-                                                    >
-                                                        <DeleteIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            </Box>
-                                        </Box>
+                            <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                                    <Box sx={{ 
+                                        width: 48, 
+                                        height: 48, 
+                                        borderRadius: '12px', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        justifyContent: 'center',
+                                        backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                                        color: 'primary.main'
+                                    }}>
+                                        <WarehouseIcon />
+                                    </Box>
+                                    <Box display="flex" gap={0.5}>
+                                        <Tooltip title="Editar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => setFormDialog({ open: true, almacen })}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) } }}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title="Eliminar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleDelete(almacen.id_almacen)}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: (theme) => alpha(theme.palette.error.main, 0.05) } }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
                                     </Box>
                                 </Box>
 
-                                {/* Mostrar Departamento heredado de la Sede */}
-                                {almacen.sede && (
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                        <LocationCityIcon sx={{ fontSize: 18, mr: 1, color: 'text.secondary' }} />
-                                        <Typography variant="body2" color="text.secondary">
-                                            <strong>Departamento:</strong> {almacen.sede.departamento}
-                                        </Typography>
-                                    </Box>
-                                )}
+                                <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>
+                                    {almacen.nombre}
+                                </Typography>
 
-                                {almacen.responsable && (
-                                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                        <PersonIcon sx={{ fontSize: 18, mr: 1, color: 'text.secondary' }} />
-                                        <Typography variant="body2" color="text.secondary">
-                                            <strong>Responsable:</strong> {almacen.responsable}
-                                        </Typography>
-                                    </Box>
-                                )}
+                                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                                    <Chip
+                                        label={almacen.activo ? 'Activo' : 'Inactivo'}
+                                        size="small"
+                                        sx={{ 
+                                            fontWeight: 600,
+                                            height: 24,
+                                            backgroundColor: (theme) => almacen.activo ? theme.palette.success.light : alpha(theme.palette.text.secondary, 0.1),
+                                            color: (theme) => almacen.activo ? theme.palette.success.main : 'text.secondary',
+                                        }}
+                                    />
+                                    {almacen.codigo && (
+                                        <Chip
+                                            label={almacen.codigo}
+                                            size="small"
+                                            variant="outlined"
+                                            sx={{ height: 24, fontWeight: 500, borderColor: 'divider' }}
+                                        />
+                                    )}
+                                </Box>
 
-                                {almacen.descripcion && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontStyle: 'italic' }}>
-                                        "{almacen.descripcion}"
-                                    </Typography>
-                                )}
+                                <Grid container spacing={2}>
+                                    {almacen.responsable && (
+                                        <Grid size={{ xs: 12 }}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
+                                                Responsable
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <PersonIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                    {almacen.responsable}
+                                                </Typography>
+                                            </Box>
+                                        </Grid>
+                                    )}
+                                    {almacen.sede && (
+                                        <Grid size={{ xs: 12 }}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
+                                                Ubicación
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <LocationCityIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                    {almacen.sede.departamento}
+                                                </Typography>
+                                            </Box>
+                                        </Grid>
+                                    )}
+                                </Grid>
                             </CardContent>
-                            <CardActions sx={{ p: 2, pt: 0 }}>
-                                {empresaId && sedeId && (
-                                    <Button
-                                        size="medium"
-                                        variant="contained"
-                                        endIcon={<ArrowForwardIcon />}
-                                        fullWidth
-                                        onClick={() =>
-                                            navigate(
-                                                `/empresas/${empresaId}/centros/${sedeId}/almacenes/${almacen.id_almacen}/equipos`,
-                                            )
-                                        }
-                                    >
-                                        Ver equipos
-                                    </Button>
-                                )}
-                            </CardActions>
+                            
+                            <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+                                <Button
+                                    variant="text"
+                                    endIcon={<ArrowForwardIcon />}
+                                    fullWidth
+                                    onClick={() =>
+                                        navigate(
+                                            `/empresas/${empresaId}/centros/${sedeId}/almacenes/${almacen.id_almacen}/equipos`,
+                                        )
+                                    }
+                                    sx={{ 
+                                        justifyContent: 'space-between',
+                                        py: 1,
+                                        fontWeight: 700,
+                                        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) }
+                                    }}
+                                >
+                                    Ver equipos
+                                </Button>
+                            </Box>
                         </Card>
                     </Grid>
                 ))}

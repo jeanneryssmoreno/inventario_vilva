@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Paper from '@mui/material/Paper';
+import Card from '@mui/material/Card';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -24,13 +24,17 @@ import Alert from '@mui/material/Alert';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import AddIcon from '@mui/icons-material/Add';
 import { getEquipos, deleteEquipo } from '../../../services/equiposService';
 import type { Equipo } from '../../../services/equiposService';
+
+import { alpha, useTheme } from '@mui/material/styles';
 
 const EquiposListPage = () => {
     const { empresaId, sedeId, almacenId } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const theme = useTheme();
     const [selectedEquipo, setSelectedEquipo] = useState<Equipo | null>(null);
     const [openModal, setOpenModal] = useState(false);
     const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
@@ -107,8 +111,6 @@ const EquiposListPage = () => {
         setSelectedEquipo(null);
     };
 
-
-
     if (isLoading) {
         return (
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
@@ -125,31 +127,35 @@ const EquiposListPage = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h5">
-                    Equipos
-                    {empresaId && sedeId && almacenId
-                        ? ` - Empresa ${empresaId}, Centro ${sedeId}, Almacén ${almacenId}`
-                        : ''}
-                </Typography>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
+                <Box>
+                    <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
+                        Equipos
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Listado completo de hardware y dispositivos tecnológicos.
+                    </Typography>
+                </Box>
                 {empresaId && sedeId && almacenId && (
                     <Button
                         variant="contained"
-                        size="small"
+                        startIcon={<AddIcon />}
                         onClick={() =>
                             navigate(
                                 `/empresas/${empresaId}/centros/${sedeId}/almacenes/${almacenId}/equipos/nuevo`,
                             )
                         }
+                        sx={{ height: 'fit-content' }}
                     >
                         Nuevo equipo
                     </Button>
                 )}
             </Box>
-            <Paper>
-                <Box display="flex" justifyContent="space-between" alignItems="center" p={2}>
-                    <Typography variant="body2">
-                        Página {page} · Tamaño {pageSize}
+
+            <Card sx={{ overflow: 'hidden' }}>
+                <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: alpha(theme.palette.background.default, 0.5) }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, px: 1 }}>
+                        Página {page}
                     </Typography>
                     <Box display="flex" gap={1}>
                         <Button
@@ -157,6 +163,7 @@ const EquiposListPage = () => {
                             variant="outlined"
                             disabled={page === 1}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            sx={{ borderRadius: '8px' }}
                         >
                             Anterior
                         </Button>
@@ -165,86 +172,111 @@ const EquiposListPage = () => {
                             variant="outlined"
                             disabled={(equiposFiltrados.length ?? 0) < pageSize}
                             onClick={() => setPage((p) => p + 1)}
+                            sx={{ borderRadius: '8px' }}
                         >
                             Siguiente
                         </Button>
                     </Box>
                 </Box>
-                <Table size="small">
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>Empresa</TableCell>
-                            <TableCell>Centro (Dep)</TableCell>
-                            <TableCell>Usuario</TableCell>
-                            <TableCell>Host</TableCell>
-                            <TableCell>IP</TableCell>
-                            <TableCell>N° Activo</TableCell>
-                            <TableCell>Equipo (tipo)</TableCell>
-                            <TableCell>Marca</TableCell>
-                            <TableCell>Modelo</TableCell>
-                            <TableCell>Serial</TableCell>
-                            <TableCell align="center">Acciones</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {equiposFiltrados?.map((equipo) => (
-                            <TableRow key={equipo.id_equipos} hover>
-                                <TableCell>{equipo.sedes?.empresas?.codigo_empresa ?? '-'}</TableCell>
-                                <TableCell>{equipo.sedes?.departamento ?? '-'}</TableCell>
-                                <TableCell>
-                                    {equipo.empleados?.nombre_completo ?? '-'}
-                                </TableCell>
-                                <TableCell>{equipo.hostname ?? '-'}</TableCell>
-                                <TableCell>{equipo.ip_address ?? '-'}</TableCell>
-                                <TableCell>{equipo.numero_activo ?? '-'}</TableCell>
-                                <TableCell>
-                                    {equipo.tipos_de_equipos?.nombre ?? '-'}
-                                </TableCell>
-                                <TableCell>{equipo.marcas?.nombre ?? '-'}</TableCell>
-                                <TableCell>{equipo.modelo ?? '-'}</TableCell>
-                                <TableCell>{equipo.serial}</TableCell>
-                                <TableCell align="center">
-                                    <Tooltip title="Ver detalles">
-                                        <IconButton
-                                            size="small"
-                                            color="info"
-                                            onClick={() => handleView(equipo)}
-                                        >
-                                            <VisibilityIcon fontSize="small" />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title="Editar">
-                                        <IconButton
-                                            size="small"
-                                            color="primary"
-                                            onClick={() => handleEdit(equipo)}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title="Eliminar">
-                                        <IconButton
-                                            size="small"
-                                            color="error"
-                                            onClick={() =>
-                                                handleDelete(equipo.id_equipos.toString())
-                                            }
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </IconButton>
-                                    </Tooltip>
-                                </TableCell>
+                
+                <Box sx={{ overflowX: 'auto' }}>
+                    <Table size="medium">
+                        <TableHead>
+                            <TableRow sx={{ bgcolor: alpha(theme.palette.primary.main, 0.02) }}>
+                                <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Usuario / Host</TableCell>
+                                <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>IP / Activo</TableCell>
+                                <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Tipo / Marca</TableCell>
+                                <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Modelo / Serial</TableCell>
+                                <TableCell align="center" sx={{ fontWeight: 700, color: 'text.secondary' }}>Acciones</TableCell>
                             </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-                <Box display="flex" justifyContent="flex-end" alignItems="center" p={2} gap={1}>
-                    <Typography variant="body2">Filas por página:</Typography>
-                    <Button size="small" variant={pageSize === 10 ? 'contained' : 'text'} onClick={() => { setPage(1); setPageSize(10); }}>10</Button>
-                    <Button size="small" variant={pageSize === 25 ? 'contained' : 'text'} onClick={() => { setPage(1); setPageSize(25); }}>25</Button>
-                    <Button size="small" variant={pageSize === 50 ? 'contained' : 'text'} onClick={() => { setPage(1); setPageSize(50); }}>50</Button>
+                        </TableHead>
+                        <TableBody>
+                            {equiposFiltrados?.map((equipo) => (
+                                <TableRow key={equipo.id_equipos} hover sx={{ '&:last-child td': { border: 0 } }}>
+                                    <TableCell>
+                                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                            {equipo.empleados?.nombre_completo ?? '-'}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            {equipo.hostname ?? '-'}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                            {equipo.ip_address ?? '-'}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            Activo: {equipo.numero_activo ?? '-'}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Typography variant="body2">
+                                            {equipo.tipos_de_equipos?.nombre ?? '-'}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            {equipo.marcas?.nombre ?? '-'}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Typography variant="body2">
+                                            {equipo.modelo ?? '-'}
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'primary.main' }}>
+                                            {equipo.serial}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell align="center">
+                                        <Box display="flex" justifyContent="center" gap={0.5}>
+                                            <Tooltip title="Ver detalles">
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleView(equipo)}
+                                                    sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.05) } }}
+                                                >
+                                                    <VisibilityIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title="Editar">
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleEdit(equipo)}
+                                                    sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.05) } }}
+                                                >
+                                                    <EditIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title="Eliminar">
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleDelete(equipo.id_equipos.toString())}
+                                                    sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: alpha(theme.palette.error.main, 0.05) } }}
+                                                >
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </Box>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 </Box>
-            </Paper>
+                
+                <Box display="flex" justifyContent="flex-end" alignItems="center" p={2} gap={1} borderTop="1px solid" borderColor="divider">
+                    <Typography variant="caption" sx={{ fontWeight: 600, mr: 2 }}>Filas por página:</Typography>
+                    {[10, 25, 50].map((size) => (
+                        <Button 
+                            key={size}
+                            size="small" 
+                            variant={pageSize === size ? 'contained' : 'text'} 
+                            onClick={() => { setPage(1); setPageSize(size); }}
+                            sx={{ minWidth: 40, height: 32, borderRadius: '8px' }}
+                        >
+                            {size}
+                        </Button>
+                    ))}
+                </Box>
+            </Card>
 
             <Dialog open={openModal} onClose={handleCloseModal} maxWidth="md" fullWidth>
                 <DialogTitle>

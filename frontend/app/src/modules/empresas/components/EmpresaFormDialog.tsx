@@ -26,8 +26,11 @@ interface EmpresaFormValues {
     direccion: string;
 }
 
+import { alpha, useTheme } from '@mui/material/styles';
+
 const EmpresaFormDialog = ({ open, empresa, onClose }: EmpresaFormDialogProps) => {
     const queryClient = useQueryClient();
+    const theme = useTheme();
     const { showSuccess, showError } = useSnackbar();
     const isEditing = !!empresa;
 
@@ -83,28 +86,49 @@ const EmpresaFormDialog = ({ open, empresa, onClose }: EmpresaFormDialogProps) =
     };
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-            <DialogTitle>
+        <Dialog 
+            open={open} 
+            onClose={onClose} 
+            maxWidth="sm" 
+            fullWidth
+            PaperProps={{
+                sx: { borderRadius: '20px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }
+            }}
+        >
+            <DialogTitle sx={{ 
+                p: 3, 
+                pb: 2, 
+                fontWeight: 800, 
+                fontSize: '1.5rem', 
+                letterSpacing: '-0.5px',
+                bgcolor: alpha(theme.palette.primary.main, 0.02)
+            }}>
                 {isEditing ? 'Editar Empresa' : 'Nueva Empresa'}
             </DialogTitle>
             <form onSubmit={handleSubmit(onSubmit)}>
-                <DialogContent>
-                    <Grid container spacing={2}>
-                        <Grid size={{ xs: 12, md: 6 }}>
+                <DialogContent sx={{ p: 3 }}>
+                    <Grid container spacing={2.5}>
+                        <Grid size={{ xs: 12 }}>
                             <TextFieldController
                                 name="nombre"
                                 control={control}
-                                label="Nombre *"
+                                label="Nombre de la empresa *"
                                 rules={{ required: 'El nombre es requerido' }}
-                                textFieldProps={{ size: 'small' }}
+                                textFieldProps={{ 
+                                    size: 'medium',
+                                    placeholder: 'Ej: Vilva S.A.C'
+                                }}
                             />
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <TextFieldController
                                 name="codigo_empresa"
                                 control={control}
-                                label="Código"
-                                textFieldProps={{ size: 'small' }}
+                                label="Identificador / Código"
+                                textFieldProps={{ 
+                                    size: 'medium',
+                                    placeholder: 'Ej: VIL-001'
+                                }}
                             />
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
@@ -116,44 +140,57 @@ const EmpresaFormDialog = ({ open, empresa, onClose }: EmpresaFormDialogProps) =
                                     required: 'El R.I.F es requerido',
                                     pattern: {
                                         value: /^[0-9-]+$/,
-                                        message: 'El R.I.F solo puede contener números y guiones',
+                                        message: 'Solo números y guiones',
                                     },
                                 }}
-                                textFieldProps={{ size: 'small' }}
+                                textFieldProps={{ 
+                                    size: 'medium',
+                                    placeholder: 'J-12345678-9'
+                                }}
                             />
                         </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
+                        <Grid size={{ xs: 12 }}>
                             <TextFieldController
                                 name="telefono"
                                 control={control}
-                                label="Teléfono"
-                                textFieldProps={{ size: 'small' }}
+                                label="Teléfono de contacto"
+                                textFieldProps={{ 
+                                    size: 'medium',
+                                    placeholder: '+58 212 ...'
+                                }}
                             />
                         </Grid>
                         <Grid size={{ xs: 12 }}>
                             <TextFieldController
                                 name="direccion"
                                 control={control}
-                                label="Dirección"
+                                label="Dirección fiscal"
                                 textFieldProps={{
-                                    size: 'small',
+                                    size: 'medium',
                                     multiline: true,
-                                    rows: 2,
+                                    rows: 3,
+                                    placeholder: 'Ubicación completa...'
                                 }}
                             />
                         </Grid>
                     </Grid>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={onClose} disabled={mutation.isPending}>
+                <DialogActions sx={{ p: 3, pt: 1 }}>
+                    <Button onClick={onClose} disabled={mutation.isPending} sx={{ fontWeight: 600 }}>
                         Cancelar
                     </Button>
                     <LoadingButton
                         type="submit"
                         variant="contained"
                         loading={mutation.isPending}
+                        sx={{ 
+                            px: 4, 
+                            borderRadius: '12px',
+                            fontWeight: 700,
+                            boxShadow: theme.shadows[4]
+                        }}
                     >
-                        {isEditing ? 'Actualizar' : 'Crear'}
+                        {isEditing ? 'Guardar cambios' : 'Crear empresa'}
                     </LoadingButton>
                 </DialogActions>
             </form>

@@ -6,7 +6,6 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import CardActions from '@mui/material/CardActions';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -23,6 +22,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Tooltip from '@mui/material/Tooltip';
+import { alpha } from '@mui/material/styles';
 import { getEmpresas, deleteEmpresa } from '../../../services/empresasService';
 import type { Empresa } from '../../../services/empresasService';
 import EmpresaFormDialog from '../components/EmpresaFormDialog';
@@ -89,94 +89,126 @@ const EmpresasListPage = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Typography variant="h4">
-                    Empresas
-                </Typography>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
+                <Box>
+                    <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
+                        Empresas
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Gestiona las empresas cliente y sus centros de distribución.
+                    </Typography>
+                </Box>
                 <Button
                     variant="contained"
                     startIcon={<AddIcon />}
                     onClick={() => setFormDialog({ open: true })}
+                    sx={{ height: 'fit-content' }}
                 >
                     Nueva Empresa
                 </Button>
             </Box>
 
-            <Grid container spacing={3}>
+            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
                 {data?.map((empresa) => (
-                    <Grid size={{ xs: 12 }} key={empresa.id}>
+                    <Grid size={{ xs: 12, md: 6, lg: 4 }} key={empresa.id}>
                         <Card
-                            variant="outlined"
                             sx={{
-                                height: '100%',
-                                width: '100%',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                transition: 'all 0.3s',
-                                '&:hover': {
-                                    boxShadow: 3,
-                                    transform: 'translateY(-4px)'
-                                }
+                                height: '100%',
                             }}
                         >
-                            <CardContent sx={{ flexGrow: 1, pb: 2 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                                    <BusinessIcon sx={{ mr: 1.5, mt: 0.5, color: 'primary.main' }} />
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        <Box display="flex" justifyContent="space-between" alignItems="start">
-                                            <Box>
-                                                <Typography variant="h6" gutterBottom sx={{ mb: 1 }}>
-                                                    {empresa.nombre}
-                                                </Typography>
-                                                <Chip
-                                                    label={empresa.activo ? 'Activa' : 'Inactiva'}
-                                                    color={empresa.activo ? 'success' : 'default'}
-                                                    size="small"
-                                                />
-                                            </Box>
-                                            <Box display="flex" gap={0.5}>
-                                                <Tooltip title="Editar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="primary"
-                                                        onClick={() => setFormDialog({ open: true, empresa })}
-                                                    >
-                                                        <EditIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Eliminar">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="error"
-                                                        onClick={() => handleDelete(empresa.id)}
-                                                    >
-                                                        <DeleteIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            </Box>
-                                        </Box>
+                            <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                                    <Box sx={{ 
+                                        width: 48, 
+                                        height: 48, 
+                                        borderRadius: '12px', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        justifyContent: 'center',
+                                        backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                                        color: 'primary.main'
+                                    }}>
+                                        <BusinessIcon />
+                                    </Box>
+                                    <Box display="flex" gap={0.5}>
+                                        <Tooltip title="Editar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => setFormDialog({ open: true, empresa })}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) } }}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title="Eliminar">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleDelete(empresa.id)}
+                                                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: (theme) => alpha(theme.palette.error.main, 0.05) } }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
                                     </Box>
                                 </Box>
-                                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                                    <strong>Código:</strong> {empresa.identificador ?? '-'}
+
+                                <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>
+                                    {empresa.nombre}
                                 </Typography>
-                                {empresa.nit && (
-                                    <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                                        <strong>R.I.F:</strong> {empresa.nit}
-                                    </Typography>
-                                )}
+
+                                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                                    <Chip
+                                        label={empresa.activo ? 'Activa' : 'Inactiva'}
+                                        size="small"
+                                        sx={{ 
+                                            fontWeight: 600,
+                                            height: 24,
+                                            backgroundColor: (theme) => empresa.activo ? theme.palette.success.light : alpha(theme.palette.text.secondary, 0.1),
+                                            color: (theme) => empresa.activo ? theme.palette.success.main : 'text.secondary',
+                                        }}
+                                    />
+                                    {empresa.identificador && (
+                                        <Chip
+                                            label={empresa.identificador}
+                                            size="small"
+                                            variant="outlined"
+                                            sx={{ height: 24, fontWeight: 500, borderColor: 'divider' }}
+                                        />
+                                    )}
+                                </Box>
+
+                                <Grid container spacing={2}>
+                                    {empresa.nit && (
+                                        <Grid size={{ xs: 12 }}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
+                                                R.I.F
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                {empresa.nit}
+                                            </Typography>
+                                        </Grid>
+                                    )}
+                                </Grid>
                             </CardContent>
-                            <CardActions sx={{ p: 2, pt: 0 }}>
+                            
+                            <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
                                 <Button
-                                    size="medium"
-                                    variant="contained"
+                                    variant="text"
                                     endIcon={<ArrowForwardIcon />}
                                     fullWidth
                                     onClick={() => navigate(`/empresas/${empresa.id}/centros`)}
+                                    sx={{ 
+                                        justifyContent: 'space-between',
+                                        py: 1,
+                                        fontWeight: 700,
+                                        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) }
+                                    }}
                                 >
-                                    Ver centros
+                                    Gestionar centros
                                 </Button>
-                            </CardActions>
+                            </Box>
                         </Card>
                     </Grid>
                 ))}
