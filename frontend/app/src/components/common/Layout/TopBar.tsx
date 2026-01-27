@@ -1,23 +1,37 @@
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
-import Link from '@mui/material/Link';
 import Box from '@mui/material/Box';
+import { alpha, useTheme } from '@mui/material/styles';
+import DynamicBreadcrumbs from './DynamicBreadcrumbs';
+
+const drawerWidth = 240;
 
 const TopBar = () => {
+    const theme = useTheme();
+
     return (
-        <AppBar position="fixed">
-            <Toolbar>
-                <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-                    <Typography variant="h6" component="div">
-                        Control de Inventario VILVA
+        <AppBar
+            position="fixed"
+            sx={{
+                width: { sm: `calc(100% - ${drawerWidth}px)` },
+                ml: { sm: `${drawerWidth}px` },
+                backgroundColor: alpha(theme.palette.background.default, 0.8),
+                backdropFilter: 'blur(10px)',
+                boxShadow: 'none',
+                borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+                color: theme.palette.text.primary,
+            }}
+        >
+            <Toolbar sx={{ justifyContent: 'space-between' }}>
+                <Box>
+                    <DynamicBreadcrumbs />
+                    <Typography variant="h6" sx={{ fontWeight: 700, mt: -0.5 }}>
+                        Inventario VILVA
                     </Typography>
-                    <Breadcrumbs aria-label="breadcrumb" sx={{ color: 'inherit' }}>
-                        <Link color="inherit" underline="hover" href="/empresas">
-                            Empresas
-                        </Link>
-                    </Breadcrumbs>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                    {/* Futuros componentes como Perfil, Notificaciones */}
                 </Box>
             </Toolbar>
         </AppBar>
