@@ -2,6 +2,9 @@ import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { alpha, useTheme } from '@mui/material/styles';
 import DynamicBreadcrumbs from './DynamicBreadcrumbs';
 
@@ -9,6 +12,11 @@ const drawerWidth = 240;
 
 const TopBar = () => {
     const theme = useTheme();
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    // No mostrar flecha en la página principal (Empresas)
+    const showBack = location.pathname !== '/empresas' && location.pathname !== '/';
 
     return (
         <AppBar
@@ -23,12 +31,27 @@ const TopBar = () => {
                 color: theme.palette.text.primary,
             }}
         >
-            <Toolbar sx={{ justifyContent: 'space-between' }}>
-                <Box>
-                    <DynamicBreadcrumbs />
-                    <Typography variant="h6" sx={{ fontWeight: 700, mt: -0.5 }}>
-                        Inventario VILVA
-                    </Typography>
+            <Toolbar sx={{ justifyContent: 'space-between', minHeight: { xs: 64, sm: 70 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {showBack && (
+                        <IconButton 
+                            onClick={() => navigate(-1)} 
+                            size="small"
+                            sx={{ 
+                                mr: 1, 
+                                bgcolor: alpha(theme.palette.primary.main, 0.05),
+                                '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.1) }
+                            }}
+                        >
+                            <ArrowBackIosNewIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                    )}
+                    <Box>
+                        <DynamicBreadcrumbs />
+                        <Typography variant="h6" sx={{ fontWeight: 800, mt: -0.5, letterSpacing: '-0.5px' }}>
+                            Inventario VILVA
+                        </Typography>
+                    </Box>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
                     {/* Futuros componentes como Perfil, Notificaciones */}

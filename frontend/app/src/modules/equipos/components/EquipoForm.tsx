@@ -366,6 +366,14 @@ const EquipoForm = ({
                         anchorEl={anchorEl}
                         open={open}
                         onClose={handleMenuClose}
+                        anchorOrigin={{
+                            vertical: 'top',
+                            horizontal: 'left',
+                        }}
+                        transformOrigin={{
+                            vertical: 'bottom',
+                            horizontal: 'left',
+                        }}
                     >
                         <MenuItem onClick={onGoToAlmacenes} sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
                             Ver todos los almacenes...

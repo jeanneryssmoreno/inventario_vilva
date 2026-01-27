@@ -11,6 +11,8 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
+import LocationCityIcon from '@mui/icons-material/LocationCity';
+import PlaceIcon from '@mui/icons-material/Place';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -109,7 +111,8 @@ const SedesListPage = () => {
                 </Button>
             </Box>
 
-            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
+            <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+                <Grid container spacing={3} sx={{ pb: 12, width: '100%', maxWidth: 1200, m: 0 }}>
                 {data?.map((sede) => (
                     <Grid size={{ xs: 12, md: 6, lg: 4 }} key={sede.id_sedes}>
                         <Card
@@ -119,19 +122,19 @@ const SedesListPage = () => {
                                 height: '100%',
                             }}
                         >
-                            <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                            <CardContent sx={{ flexGrow: 1, p: 1.5 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                                     <Box sx={{ 
-                                        width: 48, 
-                                        height: 48, 
-                                        borderRadius: '12px', 
+                                        width: 32, 
+                                        height: 32, 
+                                        borderRadius: '8px', 
                                         display: 'flex', 
                                         alignItems: 'center', 
                                         justifyContent: 'center',
                                         backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.1),
                                         color: 'primary.main'
                                     }}>
-                                        <LocationOnIcon />
+                                        <LocationOnIcon sx={{ fontSize: 18 }} />
                                     </Box>
                                     <Box display="flex" gap={0.5}>
                                         <Tooltip title="Editar">
@@ -159,7 +162,7 @@ const SedesListPage = () => {
                                     {sede.nombre}
                                 </Typography>
 
-                                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                                <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
                                     <Chip
                                         label={sede.activo ? 'Activo' : 'Inactivo'}
                                         size="small"
@@ -180,15 +183,18 @@ const SedesListPage = () => {
                                     )}
                                 </Box>
 
-                                <Grid container spacing={2}>
+                                <Grid container spacing={1.5} sx={{ minHeight: 70 }}>
                                     {sede.departamento && (
                                         <Grid size={{ xs: 12 }}>
                                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
                                                 Departamento
                                             </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                                {sede.departamento}
-                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <LocationCityIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                                    {sede.departamento}
+                                                </Typography>
+                                            </Box>
                                         </Grid>
                                     )}
                                     {sede.direccion && (
@@ -196,9 +202,20 @@ const SedesListPage = () => {
                                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600, textTransform: 'uppercase', mb: 0.5 }}>
                                                 Dirección
                                             </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                                {sede.direccion}
-                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <PlaceIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                <Typography 
+                                                    variant="body2" 
+                                                    sx={{ 
+                                                        fontWeight: 500, 
+                                                        whiteSpace: 'nowrap', 
+                                                        overflow: 'hidden', 
+                                                        textOverflow: 'ellipsis' 
+                                                    }}
+                                                >
+                                                    {sede.direccion}
+                                                </Typography>
+                                            </Box>
                                         </Grid>
                                     )}
                                 </Grid>
@@ -207,12 +224,13 @@ const SedesListPage = () => {
                             <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
                                 <Button
                                     variant="text"
-                                    endIcon={<ArrowForwardIcon />}
+                                    size="small"
+                                    endIcon={<ArrowForwardIcon fontSize="small" />}
                                     fullWidth
                                     onClick={() => navigate(`/empresas/${empresaId || sede.empresa_id}/centros/${sede.id_sedes}/almacenes`)}
                                     sx={{ 
                                         justifyContent: 'space-between',
-                                        py: 1,
+                                        py: 0.5,
                                         fontWeight: 700,
                                         '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.05) }
                                     }}
@@ -223,7 +241,8 @@ const SedesListPage = () => {
                         </Card>
                     </Grid>
                 ))}
-            </Grid>
+                </Grid>
+            </Box>
 
             <SedeFormDialog
                 open={formDialog.open}
