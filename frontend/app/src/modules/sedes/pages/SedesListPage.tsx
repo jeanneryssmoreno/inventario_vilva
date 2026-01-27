@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -15,20 +15,63 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { getSedes, getSedesByEmpresa } from '../../../services/sedesService';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Tooltip from '@mui/material/Tooltip';
+import { getSedes, getSedesByEmpresa, deleteSede } from '../../../services/sedesService';
 import type { Sede } from '../../../services/sedesService';
 import SedeFormDialog from '../components/SedeFormDialog';
 
 const SedesListPage = () => {
     const navigate = useNavigate();
     const { empresaId } = useParams();
+    const queryClient = useQueryClient();
     const [formDialog, setFormDialog] = useState<{ open: boolean; sede?: Sede }>({ open: false });
+    const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
+    const [idToDelete, setIdToDelete] = useState<string | null>(null);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const { data, isLoading, isError } = useQuery<Sede[]>({
         queryKey: ['sedes', empresaId],
         queryFn: () => empresaId ? getSedesByEmpresa(empresaId) : getSedes(),
     });
+
+    const deleteMutation = useMutation({
+        mutationFn: deleteSede,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['sedes'] });
+            setSuccessMsg('Centro eliminado exitosamente');
+        },
+        onError: (error: any) => {
+            console.error('Error al eliminar sede:', error);
+            setErrorMsg(error.message || 'Error al eliminar el centro. Por favor, intente nuevamente.');
+        },
+    });
+
+    const handleDelete = (id: string) => {
+        setIdToDelete(id);
+        setOpenDeleteConfirm(true);
+    };
+
+    const handleConfirmDelete = () => {
+        if (idToDelete) {
+            deleteMutation.mutate(idToDelete);
+            setOpenDeleteConfirm(false);
+            setIdToDelete(null);
+        }
+    };
+
+    const handleCloseDeleteConfirm = () => {
+        setOpenDeleteConfirm(false);
+        setIdToDelete(null);
+    };
 
     if (isLoading) {
         return (
@@ -99,13 +142,26 @@ const SedesListPage = () => {
                                                     size="small"
                                                 />
                                             </Box>
-                                            <IconButton
-                                                size="small"
-                                                color="primary"
-                                                onClick={() => setFormDialog({ open: true, sede })}
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
+                                            <Box display="flex" gap={0.5}>
+                                                <Tooltip title="Editar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="primary"
+                                                        onClick={() => setFormDialog({ open: true, sede })}
+                                                    >
+                                                        <EditIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                                <Tooltip title="Eliminar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="error"
+                                                        onClick={() => handleDelete(sede.id_sedes)}
+                                                    >
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            </Box>
                                         </Box>
                                     </Box>
                                 </Box>
@@ -146,6 +202,45 @@ const SedesListPage = () => {
                 empresaId={empresaId}
                 onClose={() => setFormDialog({ open: false })}
             />
+
+            {/* Custom Delete Confirmation Modal */}
+            <Dialog open={openDeleteConfirm} onClose={handleCloseDeleteConfirm}>
+                <DialogTitle>Confirmar eliminación</DialogTitle>
+                <DialogContent>
+                    <Typography>¿Está seguro de eliminar este centro? Esta acción no se puede deshacer y fallará si el centro tiene almacenes o equipos asociados.</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDeleteConfirm} color="inherit">
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleConfirmDelete} color="error" variant="contained">
+                        Eliminar
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Feedback Snackbars */}
+            <Snackbar
+                open={!!successMsg}
+                autoHideDuration={3000}
+                onClose={() => setSuccessMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="success" sx={{ width: '100%' }} onClose={() => setSuccessMsg(null)}>
+                    {successMsg}
+                </Alert>
+            </Snackbar>
+
+            <Snackbar
+                open={!!errorMsg}
+                autoHideDuration={5000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="error" sx={{ width: '100%' }} onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };

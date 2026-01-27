@@ -114,3 +114,7 @@ export const toggleEmpresaActivo = async (id: string): Promise<Empresa> => {
         activo: data.activo ?? true,
     };
 };
+
+export const deleteEmpresa = async (id: string): Promise<void> => {
+    await apiClient.delete(`/empresas/${id}`);
+};

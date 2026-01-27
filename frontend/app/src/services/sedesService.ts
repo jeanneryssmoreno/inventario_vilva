@@ -112,3 +112,7 @@ export const updateSede = async (id: string, sedeData: Partial<{
     activo: data.activo ?? true,
   };
 };
+
+export const deleteSede = async (id: string): Promise<void> => {
+  await apiClient.delete(`/sedes/${id}`);
+};

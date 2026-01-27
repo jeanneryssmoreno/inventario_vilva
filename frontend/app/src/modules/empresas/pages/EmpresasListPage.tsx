@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -15,18 +15,61 @@ import BusinessIcon from '@mui/icons-material/Business';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
-import { getEmpresas } from '../../../services/empresasService';
+import DeleteIcon from '@mui/icons-material/Delete';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Tooltip from '@mui/material/Tooltip';
+import { getEmpresas, deleteEmpresa } from '../../../services/empresasService';
 import type { Empresa } from '../../../services/empresasService';
 import EmpresaFormDialog from '../components/EmpresaFormDialog';
 
 const EmpresasListPage = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [formDialog, setFormDialog] = useState<{ open: boolean; empresa?: Empresa }>({ open: false });
+    const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
+    const [idToDelete, setIdToDelete] = useState<string | null>(null);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const { data, isLoading, isError } = useQuery<Empresa[]>({
         queryKey: ['empresas'],
         queryFn: getEmpresas,
     });
+
+    const deleteMutation = useMutation({
+        mutationFn: deleteEmpresa,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['empresas'] });
+            setSuccessMsg('Empresa eliminada exitosamente');
+        },
+        onError: (error: any) => {
+            console.error('Error al eliminar empresa:', error);
+            setErrorMsg(error.message || 'Error al eliminar la empresa. Por favor, intente nuevamente.');
+        },
+    });
+
+    const handleDelete = (id: string) => {
+        setIdToDelete(id);
+        setOpenDeleteConfirm(true);
+    };
+
+    const handleConfirmDelete = () => {
+        if (idToDelete) {
+            deleteMutation.mutate(idToDelete);
+            setOpenDeleteConfirm(false);
+            setIdToDelete(null);
+        }
+    };
+
+    const handleCloseDeleteConfirm = () => {
+        setOpenDeleteConfirm(false);
+        setIdToDelete(null);
+    };
 
     if (isLoading) {
         return (
@@ -91,13 +134,26 @@ const EmpresasListPage = () => {
                                                     size="small"
                                                 />
                                             </Box>
-                                            <IconButton
-                                                size="small"
-                                                color="primary"
-                                                onClick={() => setFormDialog({ open: true, empresa })}
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
+                                            <Box display="flex" gap={0.5}>
+                                                <Tooltip title="Editar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="primary"
+                                                        onClick={() => setFormDialog({ open: true, empresa })}
+                                                    >
+                                                        <EditIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                                <Tooltip title="Eliminar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="error"
+                                                        onClick={() => handleDelete(empresa.id)}
+                                                    >
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            </Box>
                                         </Box>
                                     </Box>
                                 </Box>
@@ -131,6 +187,45 @@ const EmpresasListPage = () => {
                 empresa={formDialog.empresa}
                 onClose={() => setFormDialog({ open: false })}
             />
+
+            {/* Custom Delete Confirmation Modal */}
+            <Dialog open={openDeleteConfirm} onClose={handleCloseDeleteConfirm}>
+                <DialogTitle>Confirmar eliminación</DialogTitle>
+                <DialogContent>
+                    <Typography>¿Está seguro de eliminar esta empresa? Esta acción no se puede deshacer y fallará si la empresa tiene sedes asociadas.</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDeleteConfirm} color="inherit">
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleConfirmDelete} color="error" variant="contained">
+                        Eliminar
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Feedback Snackbars */}
+            <Snackbar
+                open={!!successMsg}
+                autoHideDuration={3000}
+                onClose={() => setSuccessMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="success" sx={{ width: '100%' }} onClose={() => setSuccessMsg(null)}>
+                    {successMsg}
+                </Alert>
+            </Snackbar>
+
+            <Snackbar
+                open={!!errorMsg}
+                autoHideDuration={5000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="error" sx={{ width: '100%' }} onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -18,14 +18,27 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
-import { getAlmacenes, getAlmacenesBySede } from '../../../services/almacenesService';
+import DeleteIcon from '@mui/icons-material/Delete';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Tooltip from '@mui/material/Tooltip';
+import { getAlmacenes, getAlmacenesBySede, deleteAlmacen } from '../../../services/almacenesService';
 import type { Almacen } from '../../../services/almacenesService';
 import AlmacenFormDialog from '../components/AlmacenFormDialog';
 
 const AlmacenesListPage = () => {
     const { empresaId, sedeId } = useParams();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [formDialog, setFormDialog] = useState<{ open: boolean; almacen?: Almacen }>({ open: false });
+    const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
+    const [idToDelete, setIdToDelete] = useState<string | null>(null);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     // Si estamos en contexto de sede, cargar solo almacenes de esa sede
     // Si no, cargar todos (futuro: o redireccionar)
@@ -34,6 +47,36 @@ const AlmacenesListPage = () => {
         queryFn: () => sedeId ? getAlmacenesBySede(sedeId) : getAlmacenes(),
         enabled: !!sedeId || !empresaId, // Cargar solo si hay sede o no estamos en ruta anidada
     });
+
+    const deleteMutation = useMutation({
+        mutationFn: deleteAlmacen,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['almacenes'] });
+            setSuccessMsg('Almacén eliminado exitosamente');
+        },
+        onError: (error: any) => {
+            console.error('Error al eliminar almacén:', error);
+            setErrorMsg(error.message || 'Error al eliminar el almacén. Por favor, intente nuevamente.');
+        },
+    });
+
+    const handleDelete = (id: string) => {
+        setIdToDelete(id);
+        setOpenDeleteConfirm(true);
+    };
+
+    const handleConfirmDelete = () => {
+        if (idToDelete) {
+            deleteMutation.mutate(idToDelete);
+            setOpenDeleteConfirm(false);
+            setIdToDelete(null);
+        }
+    };
+
+    const handleCloseDeleteConfirm = () => {
+        setOpenDeleteConfirm(false);
+        setIdToDelete(null);
+    };
 
     if (isLoading) {
         return (
@@ -105,13 +148,26 @@ const AlmacenesListPage = () => {
                                                     sx={{ mt: 0.5 }}
                                                 />
                                             </Box>
-                                            <IconButton
-                                                size="small"
-                                                color="primary"
-                                                onClick={() => setFormDialog({ open: true, almacen })}
-                                            >
-                                                <EditIcon />
-                                            </IconButton>
+                                            <Box display="flex" gap={0.5}>
+                                                <Tooltip title="Editar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="primary"
+                                                        onClick={() => setFormDialog({ open: true, almacen })}
+                                                    >
+                                                        <EditIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                                <Tooltip title="Eliminar">
+                                                    <IconButton
+                                                        size="small"
+                                                        color="error"
+                                                        onClick={() => handleDelete(almacen.id_almacen)}
+                                                    >
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            </Box>
                                         </Box>
                                     </Box>
                                 </Box>
@@ -171,6 +227,45 @@ const AlmacenesListPage = () => {
                     onClose={() => setFormDialog({ open: false })}
                 />
             )}
+
+            {/* Custom Delete Confirmation Modal */}
+            <Dialog open={openDeleteConfirm} onClose={handleCloseDeleteConfirm}>
+                <DialogTitle>Confirmar eliminación</DialogTitle>
+                <DialogContent>
+                    <Typography>¿Está seguro de eliminar este almacén? Esta acción no se puede deshacer y fallará si el almacén tiene equipos asociados.</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDeleteConfirm} color="inherit">
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleConfirmDelete} color="error" variant="contained">
+                        Eliminar
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Feedback Snackbars */}
+            <Snackbar
+                open={!!successMsg}
+                autoHideDuration={3000}
+                onClose={() => setSuccessMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="success" sx={{ width: '100%' }} onClose={() => setSuccessMsg(null)}>
+                    {successMsg}
+                </Alert>
+            </Snackbar>
+
+            <Snackbar
+                open={!!errorMsg}
+                autoHideDuration={5000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="error" sx={{ width: '100%' }} onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };

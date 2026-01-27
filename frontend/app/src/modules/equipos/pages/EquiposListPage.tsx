@@ -19,6 +19,8 @@ import DialogActions from '@mui/material/DialogActions';
 import Grid from '@mui/material/Grid';
 import Divider from '@mui/material/Divider';
 import Tooltip from '@mui/material/Tooltip';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -31,6 +33,10 @@ const EquiposListPage = () => {
     const queryClient = useQueryClient();
     const [selectedEquipo, setSelectedEquipo] = useState<Equipo | null>(null);
     const [openModal, setOpenModal] = useState(false);
+    const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
+    const [idToDelete, setIdToDelete] = useState<string | null>(null);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const filters = {
         almacen_id: almacenId ? Number(almacenId) : undefined,
@@ -59,6 +65,11 @@ const EquiposListPage = () => {
         mutationFn: deleteEquipo,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['equipos'] });
+            setSuccessMsg('Equipo eliminado exitosamente');
+        },
+        onError: (error: any) => {
+            console.error('Error al eliminar equipo:', error);
+            setErrorMsg(error.message || 'Error al eliminar el equipo. Por favor, intente nuevamente.');
         },
     });
 
@@ -74,9 +85,21 @@ const EquiposListPage = () => {
     };
 
     const handleDelete = (id: string) => {
-        if (window.confirm('¿Está seguro de eliminar este equipo?')) {
-            deleteMutation.mutate(id);
+        setIdToDelete(id);
+        setOpenDeleteConfirm(true);
+    };
+
+    const handleConfirmDelete = () => {
+        if (idToDelete) {
+            deleteMutation.mutate(idToDelete);
+            setOpenDeleteConfirm(false);
+            setIdToDelete(null);
         }
+    };
+
+    const handleCloseDeleteConfirm = () => {
+        setOpenDeleteConfirm(false);
+        setIdToDelete(null);
     };
 
     const handleCloseModal = () => {
@@ -399,6 +422,45 @@ const EquiposListPage = () => {
                     )}
                 </DialogActions>
             </Dialog>
+
+            {/* Custom Delete Confirmation Modal */}
+            <Dialog open={openDeleteConfirm} onClose={handleCloseDeleteConfirm}>
+                <DialogTitle>Confirmar eliminación</DialogTitle>
+                <DialogContent>
+                    <Typography>¿Está seguro de eliminar este equipo? Esta acción no se puede deshacer.</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDeleteConfirm} color="inherit">
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleConfirmDelete} color="error" variant="contained">
+                        Eliminar
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Feedback Snackbars */}
+            <Snackbar
+                open={!!successMsg}
+                autoHideDuration={3000}
+                onClose={() => setSuccessMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="success" sx={{ width: '100%' }} onClose={() => setSuccessMsg(null)}>
+                    {successMsg}
+                </Alert>
+            </Snackbar>
+
+            <Snackbar
+                open={!!errorMsg}
+                autoHideDuration={5000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert severity="error" sx={{ width: '100%' }} onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };

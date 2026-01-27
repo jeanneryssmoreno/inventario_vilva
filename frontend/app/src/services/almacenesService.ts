@@ -81,6 +81,10 @@ export const updateAlmacen = async (id: string, almacenData: Partial<{
     return mapBackendAlmacenToFrontend(data);
 };
 
+export const deleteAlmacen = async (id: string): Promise<void> => {
+    await apiClient.delete(`/almacenes/${id}`);
+};
+
 const mapBackendAlmacenToFrontend = (a: BackendAlmacen): Almacen => ({
     id_almacen: String(a.id_almacen),
     sede_id: String(a.sede_id),
