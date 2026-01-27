@@ -82,12 +82,31 @@ export const deleteEmpresa = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const empresaId = Array.isArray(id) ? id[0] : id;
+        
+        // Verificar si la empresa existe
+        const empresaExistente = await prisma.empresas.findUnique({
+            where: { id_empresa: BigInt(empresaId) },
+        });
+
+        if (!empresaExistente) {
+            return res.status(404).json({ error: 'Empresa no encontrada' });
+        }
+
         await prisma.empresas.delete({
             where: { id_empresa: BigInt(empresaId) },
         });
         res.json({ message: 'Empresa eliminada correctamente' });
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error al eliminar empresa:', error);
-        res.status(500).json({ error: 'Error al eliminar empresa' });
+        // Manejar errores específicos de Prisma
+        if (error.code === 'P2003') {
+            return res.status(400).json({ 
+                error: 'No se puede eliminar la empresa porque tiene sedes asociadas' 
+            });
+        }
+        res.status(500).json({ 
+            error: 'Error al eliminar la empresa',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 };

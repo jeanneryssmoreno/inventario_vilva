@@ -75,12 +75,31 @@ export const deleteSede = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const sedeId = Array.isArray(id) ? id[0] : id;
+        
+        // Verificar si la sede existe
+        const sedeExistente = await prisma.sedes.findUnique({
+            where: { id_sedes: BigInt(sedeId) },
+        });
+
+        if (!sedeExistente) {
+            return res.status(404).json({ error: 'Sede no encontrada' });
+        }
+
         await prisma.sedes.delete({
             where: { id_sedes: BigInt(sedeId) },
         });
         res.json({ message: 'Sede eliminada correctamente' });
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error al eliminar sede:', error);
-        res.status(500).json({ error: 'Error al eliminar sede' });
+        // Manejar errores específicos de Prisma
+        if (error.code === 'P2003') {
+            return res.status(400).json({ 
+                error: 'No se puede eliminar la sede porque tiene almacenes o equipos asociados' 
+            });
+        }
+        res.status(500).json({ 
+            error: 'Error al eliminar la sede',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 };

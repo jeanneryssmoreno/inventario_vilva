@@ -109,12 +109,31 @@ export const deleteAlmacen = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const almacenId = Array.isArray(id) ? id[0] : id;
+        
+        // Verificar si el almacén existe
+        const almacenExistente = await prisma.almacenes.findUnique({
+            where: { id_almacen: BigInt(almacenId) },
+        });
+
+        if (!almacenExistente) {
+            return res.status(404).json({ error: 'Almacén no encontrado' });
+        }
+
         await prisma.almacenes.delete({
             where: { id_almacen: BigInt(almacenId) },
         });
         res.json({ message: 'Almacén eliminado correctamente' });
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error al eliminar almacén:', error);
-        res.status(500).json({ error: 'Error al eliminar almacén' });
+        // Manejar errores específicos de Prisma
+        if (error.code === 'P2003') {
+            return res.status(400).json({ 
+                error: 'No se puede eliminar el almacén porque tiene equipos asociados' 
+            });
+        }
+        res.status(500).json({ 
+            error: 'Error al eliminar el almacén',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 };
