@@ -315,7 +315,7 @@ const EquiposListPage = () => {
                                 </Grid>
                                 <Grid size={{ xs: 12, md: 6 }}>
                                     <Typography variant="body2" color="text.secondary">
-                                        <strong>Host (HOT):</strong>
+                                        <strong>Host (HOST):</strong>
                                     </Typography>
                                     <Typography variant="body1">
                                         {selectedEquipo.hostname ?? '-'}

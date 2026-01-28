@@ -165,7 +165,7 @@ const EquipoForm = ({
                                 render={({ field }) => (
                                     <TextField
                                         {...field}
-                                        label="HOT"
+                                        label="HOST"
                                         fullWidth
                                         size="small"
                                     />
