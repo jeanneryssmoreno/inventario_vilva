@@ -8,8 +8,15 @@ import Paper from '@mui/material/Paper';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import EditIcon from '@mui/icons-material/Edit';
+import SearchIcon from '@mui/icons-material/Search';
+import InputAdornment from '@mui/material/InputAdornment';
+import Select from '@mui/material/Select';
+import InputLabel from '@mui/material/InputLabel';
+import FormControl from '@mui/material/FormControl';
 import { type Almacen } from '../../../services/almacenesService';
+import { getTiposEquipos } from '../../../services/tiposEquiposService';
+import { useQuery } from '@tanstack/react-query';
 
 export type EquipoFormValues = {
     usuario: {
@@ -22,6 +29,7 @@ export type EquipoFormValues = {
         usuarioPc: string;
         numeroActivo: string;
         tipoEquipo: string;
+        tipo_id?: string; // ID del tipo seleccionado
         marca: string;
         modelo: string;
         serial: string;
@@ -58,6 +66,7 @@ const EquipoForm = ({
     codigoEmpresa = '' 
 }: EquipoFormProps) => {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const [warehouseFilter, setWarehouseFilter] = useState('');
     const open = Boolean(anchorEl);
 
     const handleMenuOpen = (event: MouseEvent<HTMLButtonElement>) => {
@@ -73,7 +82,12 @@ const EquipoForm = ({
         handleMenuClose();
     };
 
-    const { control, handleSubmit } = useForm<EquipoFormValues>({
+    const filteredAlmacenes = almacenes.filter(a => 
+        (a.nombre?.toLowerCase() || '').includes(warehouseFilter.toLowerCase()) || 
+        (a.codigo?.toLowerCase() || '').includes(warehouseFilter.toLowerCase())
+    );
+
+    const { control, handleSubmit, setValue } = useForm<EquipoFormValues>({
         defaultValues: {
             usuario: {
                 departamento: departamento, // Heredado de la sede
@@ -85,6 +99,7 @@ const EquipoForm = ({
                 usuarioPc: '',
                 numeroActivo: '',
                 tipoEquipo: '',
+                tipo_id: '',
                 marca: '',
                 modelo: '',
                 serial: '',
@@ -99,14 +114,78 @@ const EquipoForm = ({
         },
     });
 
+    const { data: tiposEquipos = [] } = useQuery({
+        queryKey: ['tiposEquipos'],
+        queryFn: getTiposEquipos,
+    });
+
     return (
-        <Box component={Paper} sx={{ p: 3 }}>
+        <Box component={Paper} sx={{ p: 3, position: 'relative' }}>
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 {/* Sección superior: Información del usuario */}
                 <Box mb={3}>``
                     <Typography variant="h6" gutterBottom>
                         Información del usuario
                     </Typography>
+                    
+                    {/* Header Action for changing warehouse */}
+                    <Box sx={{ position: 'absolute', top: 24, right: 24, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Button 
+                            variant="text" 
+                            size="small"
+                            color="inherit" 
+                            onClick={handleMenuOpen}
+                            startIcon={<EditIcon fontSize="small" />}
+                            sx={{ textTransform: 'none', color: 'text.secondary' }}
+                        >
+                            {almacenes.find(a => a.id_almacen === almacenIdActual)?.nombre || 'Seleccionar Almacén'}
+                        </Button>
+                        <Menu
+                            anchorEl={anchorEl}
+                            open={open}
+                            onClose={handleMenuClose}
+                            PaperProps={{ sx: { width: 300, maxHeight: 400 } }}
+                            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                        >
+                            <Box sx={{ p: 1, position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 1 }}>
+                                <TextField 
+                                    size="small" 
+                                    fullWidth 
+                                    placeholder="Buscar almacén..." 
+                                    value={warehouseFilter}
+                                    onChange={(e) => setWarehouseFilter(e.target.value)}
+                                    autoFocus
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <SearchIcon fontSize="small" color="action" />
+                                            </InputAdornment>
+                                        )
+                                    }}
+                                />
+                            </Box>
+                            
+                            <MenuItem onClick={onGoToAlmacenes} sx={{ fontStyle: 'italic', color: 'text.secondary', fontSize: '0.875rem' }}>
+                                Ver todos los almacenes...
+                            </MenuItem>
+                            
+                            {filteredAlmacenes.map((almacen) => (
+                                <MenuItem 
+                                    key={almacen.id_almacen} 
+                                    onClick={() => handleSelectAlmacen(almacen.id_almacen)}
+                                    selected={almacen.id_almacen === almacenIdActual}
+                                >
+                                    {almacen.nombre}
+                                </MenuItem>
+                            ))}
+                            {filteredAlmacenes.length === 0 && (
+                                <MenuItem disabled>
+                                    <Typography variant="body2" color="text.secondary">No se encontraron almacenes</Typography>
+                                </MenuItem>
+                            )}
+                        </Menu>
+                    </Box>
                     <Grid container spacing={2}>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <TextField
@@ -225,15 +304,31 @@ const EquipoForm = ({
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <Controller
-                                name="equipo.tipoEquipo"
+                                name="equipo.tipo_id"
                                 control={control}
                                 render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="Equipo (tipo)"
-                                        fullWidth
-                                        size="small"
-                                    />
+                                    <FormControl fullWidth size="small">
+                                        <InputLabel id="tipo-equipo-label">Equipo (tipo)</InputLabel>
+                                        <Select
+                                            {...field}
+                                            labelId="tipo-equipo-label"
+                                            label="Equipo (tipo)"
+                                            value={field.value || ''}
+                                            onChange={(e) => {
+                                                const selectedId = e.target.value;
+                                                const selectedName = tiposEquipos.find(t => t.id_tipos_equipos === selectedId)?.nombre || '';
+                                                field.onChange(selectedId);
+                                                // Update hidden 'tipoEquipo' name field if needed
+                                                setValue('equipo.tipoEquipo', selectedName);
+                                            }}
+                                        >
+                                            {tiposEquipos.map((tipo) => (
+                                                <MenuItem key={tipo.id_tipos_equipos} value={tipo.id_tipos_equipos}>
+                                                    {tipo.nombre}
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
                                 )}
                             />
                         </Grid>
@@ -354,40 +449,6 @@ const EquipoForm = ({
                     <Button variant="outlined" color="inherit" onClick={onCancel}>
                         Cancelar
                     </Button>
-                    <Button 
-                        variant="outlined" 
-                        color="warning" 
-                        onClick={handleMenuOpen}
-                        endIcon={<ArrowDropDownIcon />}
-                    >
-                        Almacén: {almacenes.find(a => a.id_almacen === almacenIdActual)?.nombre || 'Seleccionar'}
-                    </Button>
-                    <Menu
-                        anchorEl={anchorEl}
-                        open={open}
-                        onClose={handleMenuClose}
-                        anchorOrigin={{
-                            vertical: 'top',
-                            horizontal: 'left',
-                        }}
-                        transformOrigin={{
-                            vertical: 'bottom',
-                            horizontal: 'left',
-                        }}
-                    >
-                        <MenuItem onClick={onGoToAlmacenes} sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
-                            Ver todos los almacenes...
-                        </MenuItem>
-                        {almacenes.map((almacen) => (
-                            <MenuItem 
-                                key={almacen.id_almacen} 
-                                onClick={() => handleSelectAlmacen(almacen.id_almacen)}
-                                selected={almacen.id_almacen === almacenIdActual}
-                            >
-                                {almacen.nombre}
-                            </MenuItem>
-                        ))}
-                    </Menu>
                     <Button type="submit" variant="contained" color="primary">
                         Guardar
                     </Button>

@@ -64,11 +64,11 @@ export interface CreateEquipoDto {
     numero_activo?: string;
     modelo?: string;
     serial: string;
-    tipo_id?: number;
-    marca_id?: number;
-    sede_id?: number;
-    empleado_id?: number;
-    almacen_id?: number;
+    tipo_id?: string | number;
+    marca_id?: string | number;
+    sede_id?: string | number;
+    empleado_id?: string | number;
+    almacen_id?: string | number;
     usuario_pc?: string;
     procesador?: string;
     ram?: string;
