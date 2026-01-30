@@ -22,11 +22,11 @@ export type EquipoFormValues = {
     usuario: {
         departamento: string;
         nombre: string;
-        hot: string;
-        ip: string;
+        usuarioPc: string;
     };
     equipo: {
-        usuarioPc: string;
+        hot: string;
+        ip: string;
         numeroActivo: string;
         tipoEquipo: string;
         tipo_id?: string; // ID del tipo seleccionado
@@ -92,11 +92,11 @@ const EquipoForm = ({
             usuario: {
                 departamento: departamento, // Heredado de la sede
                 nombre: '',
-                hot: '',
-                ip: '',
+                usuarioPc: '',
             },
             equipo: {
-                usuarioPc: '',
+                hot: '',
+                ip: '',
                 numeroActivo: '',
                 tipoEquipo: '',
                 tipo_id: '',
@@ -123,7 +123,7 @@ const EquipoForm = ({
         <Box component={Paper} sx={{ p: 3, position: 'relative' }}>
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 {/* Sección superior: Información del usuario */}
-                <Box mb={3}>``
+                <Box mb={3}>
                     <Typography variant="h6" gutterBottom>
                         Información del usuario
                     </Typography>
@@ -239,7 +239,29 @@ const EquipoForm = ({
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <Controller
-                                name="usuario.hot"
+                                name="usuario.usuarioPc"
+                                control={control}
+                                render={({ field }) => (
+                                    <TextField
+                                        {...field}
+                                        label="Usuario PC"
+                                        fullWidth
+                                        size="small"
+                                    />
+                                )}
+                            />
+                        </Grid>
+                    </Grid>
+                </Box>
+
+                <Box mb={3}>
+                    <Typography variant="h6" gutterBottom>
+                        Información del equipo
+                    </Typography>
+                    <Grid container spacing={2}>
+                        <Grid size={{ xs: 12, md: 6 }}>
+                            <Controller
+                                name="equipo.hot"
                                 control={control}
                                 render={({ field }) => (
                                     <TextField
@@ -253,35 +275,12 @@ const EquipoForm = ({
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <Controller
-                                name="usuario.ip"
+                                name="equipo.ip"
                                 control={control}
                                 render={({ field }) => (
                                     <TextField
                                         {...field}
                                         label="IP"
-                                        fullWidth
-                                        size="small"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                    </Grid>
-                </Box>
-
-                {/* Sección media: Información del equipo */}
-                <Box mb={3}>
-                    <Typography variant="h6" gutterBottom>
-                        Información del equipo
-                    </Typography>
-                    <Grid container spacing={2}>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="equipo.usuarioPc"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="Usuario PC"
                                         fullWidth
                                         size="small"
                                     />

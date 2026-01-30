@@ -78,15 +78,15 @@ const EquipoFormPage = () => {
     const handleSubmit = useCallback(
         (values: EquipoFormValues) => {
             const dto: CreateEquipoDto = {
-                hostname: values.usuario.hot || undefined,
-                ip_address: values.usuario.ip || undefined,
+                hostname: values.equipo.hot || undefined,
+                ip_address: values.equipo.ip || undefined,
                 numero_activo: values.equipo.numeroActivo || undefined,
                 modelo: values.equipo.modelo || undefined,
                 serial: values.equipo.serial,
                 tipo_id: values.equipo.tipo_id, 
                 almacen_id: almacenId ? Number(almacenId) : undefined,
                 sede_id: sedeId ? Number(sedeId) : undefined,
-                usuario_pc: values.equipo.usuarioPc || undefined,
+                usuario_pc: values.usuario.usuarioPc || undefined,
                 procesador: values.especificaciones.procesador || undefined,
                 ram: values.especificaciones.ram || undefined,
                 disco: values.especificaciones.disco || undefined,
@@ -102,11 +102,11 @@ const EquipoFormPage = () => {
         usuario: {
             departamento: departamento, // Se actualizará con el valor real
             nombre: equipo.empleados?.nombre_completo ?? '',
-            hot: equipo.hostname ?? '',
-            ip: equipo.ip_address ?? '',
+            usuarioPc: equipo.usuario_pc ?? '',
         },
         equipo: {
-            usuarioPc: equipo.usuario_pc ?? '',
+            hot: equipo.hostname ?? '',
+            ip: equipo.ip_address ?? '',
             numeroActivo: equipo.numero_activo ?? '',
             tipoEquipo: equipo.tipos_de_equipos?.nombre ?? '',
             tipo_id: equipo.tipos_de_equipos?.id ? String(equipo.tipos_de_equipos.id) : '',
