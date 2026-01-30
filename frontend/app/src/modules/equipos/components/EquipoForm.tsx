@@ -103,7 +103,7 @@ const EquipoForm = ({
         <Box component={Paper} sx={{ p: 3 }}>
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 {/* Sección superior: Información del usuario */}
-                <Box mb={3}>
+                <Box mb={3}>``
                     <Typography variant="h6" gutterBottom>
                         Información del usuario
                     </Typography>

@@ -24,8 +24,17 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Tooltip from '@mui/material/Tooltip';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
+import SearchIcon from '@mui/icons-material/Search';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import Select from '@mui/material/Select';
+import InputLabel from '@mui/material/InputLabel';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import { alpha } from '@mui/material/styles';
-import { getAlmacenes, getAlmacenesBySede, deleteAlmacen } from '../../../services/almacenesService';
+import { getAlmacenesBySede, deleteAlmacen } from '../../../services/almacenesService';
+import { getSedeById } from '../../../services/sedesService';
 import type { Almacen } from '../../../services/almacenesService';
 import AlmacenFormDialog from '../components/AlmacenFormDialog';
 
@@ -38,13 +47,35 @@ const AlmacenesListPage = () => {
     const [idToDelete, setIdToDelete] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
     // Si estamos en contexto de sede, cargar solo almacenes de esa sede
     // Si no, cargar todos (futuro: o redireccionar)
     const { data, isLoading, isError } = useQuery<Almacen[]>({
         queryKey: ['almacenes', sedeId],
-        queryFn: () => sedeId ? getAlmacenesBySede(sedeId) : getAlmacenes(),
-        enabled: !!sedeId || !empresaId, // Cargar solo si hay sede o no estamos en ruta anidada
+        queryFn: () => getAlmacenesBySede(sedeId!),
+        enabled: !!sedeId, // STRICT: Only fetch if sede context exists
+    });
+
+    const { data: sede } = useQuery({
+        queryKey: ['sede', sedeId],
+        queryFn: () => getSedeById(sedeId!),
+        enabled: !!sedeId,
+    });
+
+    // Filtrado local
+    const filteredAlmacenes = data?.filter((almacen) => {
+        const matchesSearch =
+            (almacen.nombre?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (almacen.codigo?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+
+        const matchesStatus =
+            statusFilter === 'all' ||
+            (statusFilter === 'active' && almacen.activo) ||
+            (statusFilter === 'inactive' && !almacen.activo);
+
+        return matchesSearch && matchesStatus;
     });
 
     const deleteMutation = useMutation({
@@ -96,7 +127,7 @@ const AlmacenesListPage = () => {
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
                 <Box>
                     <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-                        Almacenes
+                        {sede ? `Almacenes de ${sede.nombre}` : 'Almacenes'}
                     </Typography>
                     <Typography variant="body1" color="text.secondary">
                         Gestiona los inventarios físicos y los responsables de cada depósito.
@@ -114,10 +145,65 @@ const AlmacenesListPage = () => {
                 )}
             </Box>
 
+            <Card sx={{ p: 1.5, mb: 4, borderRadius: '12px', boxShadow: (theme) => alpha(theme.palette.text.primary, 0.04) + ' 0px 4px 20px' }}>
+                <Grid container spacing={2} alignItems="center">
+                    <Grid size={{ xs: 12, md: 8 }}>
+                        <TextField
+                            fullWidth
+                            size="small"
+                            variant="outlined"
+                            placeholder="Buscar por nombre o código..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" fontSize="small"  />
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: '10px',
+                                    bgcolor: 'background.paper'
+                                }
+                            }}
+                        />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <FormControl fullWidth variant="outlined" size="small">
+                            <InputLabel id="status-filter-label">Estado</InputLabel>
+                            <Select
+                                labelId="status-filter-label"
+                                value={statusFilter}
+                                label="Estado"
+                                onChange={(e) => setStatusFilter(e.target.value as any)}
+                                startAdornment={
+                                    <InputAdornment position="start">
+                                        <FilterListIcon color="action" fontSize="small" sx={{ mr: 0.5 }} />
+                                    </InputAdornment>
+                                }
+                                sx={{
+                                    borderRadius: '10px',
+                                    bgcolor: 'background.paper'
+                                }}
+                            >
+                                <MenuItem value="all">Ver Todos</MenuItem>
+                                <MenuItem value="active">Activos</MenuItem>
+                                <MenuItem value="inactive">Inactivos</MenuItem>
+                            </Select>
+                        </FormControl>
+                    </Grid>
+                </Grid>
+            </Card>
+
             <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
                 <Grid container spacing={3} sx={{ pb: 12, width: '100%', maxWidth: 1200, m: 0 }}>
-                {data?.map((almacen) => (
-                    <Grid size={{ xs: 12, md: 6, lg: 4 }} key={almacen.id_almacen.toString()}>
+                    {filteredAlmacenes && filteredAlmacenes.length > 0 ? (
+                        filteredAlmacenes.map((almacen) => (
+                            <Grid size={{ xs: 12, md: 6, lg: 4 }} key={almacen.id_almacen.toString()}>
                         <Card
                             sx={{
                                 display: 'flex',
@@ -238,8 +324,20 @@ const AlmacenesListPage = () => {
                                 </Button>
                             </Box>
                         </Card>
+                        </Grid>
+                    ))
+                ) : (
+                    <Grid size={{ xs: 12 }}>
+                        <Box sx={{ textAlign: 'center', py: 8, bgcolor: (theme) => alpha(theme.palette.text.secondary, 0.05), borderRadius: '16px' }}>
+                            <Typography variant="h6" color="text.secondary" gutterBottom>
+                                No se encontraron almacenes
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                Intente ajustar sus filtros búsqueda
+                            </Typography>
+                        </Box>
                     </Grid>
-                ))}
+                )}
                 </Grid>
             </Box>
 
