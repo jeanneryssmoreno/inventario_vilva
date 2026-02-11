@@ -4,7 +4,12 @@ import prisma from '../db.js';
 // Obtener todos los almacenes
 export const getAllAlmacenes = async (req: Request, res: Response) => {
     try {
+        const { sede_id } = req.query;
+
+        const whereClause = sede_id ? { sede_id: BigInt(sede_id as string) } : {};
+
         const almacenes = await prisma.almacenes.findMany({
+            where: whereClause,
             include: {
                 sedes: true,
                 equipos: true,
@@ -55,6 +60,16 @@ export const createAlmacen = async (req: Request, res: Response) => {
             return res.status(404).json({ error: 'Sede no encontrada' });
         }
 
+        if (rest.codigo_almacen) {
+            const existingAlmacen = await prisma.almacenes.findFirst({
+                where: { codigo_almacen: rest.codigo_almacen },
+            });
+
+            if (existingAlmacen) {
+                return res.status(400).json({ error: 'El código de almacén ya existe' });
+            }
+        }
+
         // Crear almacén con departamento heredado
         const almacen = await prisma.almacenes.create({
             data: {
@@ -91,6 +106,19 @@ export const updateAlmacen = async (req: Request, res: Response) => {
 
             updateData.sede_id = BigInt(sede_id);
             updateData.departamento = sede.departamento; // Heredar departamento de la nueva sede
+        }
+
+        if (rest.codigo_almacen) {
+            const existingAlmacen = await prisma.almacenes.findFirst({
+                where: { 
+                    codigo_almacen: rest.codigo_almacen,
+                    id_almacen: { not: BigInt(almacenId) }
+                },
+            });
+
+            if (existingAlmacen) {
+                return res.status(400).json({ error: 'El código de almacén ya existe' });
+            }
         }
 
         const almacen = await prisma.almacenes.update({

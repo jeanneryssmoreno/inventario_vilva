@@ -4,7 +4,12 @@ import prisma from '../db.js';
 // Obtener todas las sedes
 export const getAllSedes = async (req: Request, res: Response) => {
     try {
+        const { empresa_id } = req.query;
+        
+        const whereClause = empresa_id ? { empresa_id: BigInt(empresa_id as string) } : {};
+
         const sedes = await prisma.sedes.findMany({
+            where: whereClause,
             include: {
                 equipos: true,
                 empresas: true, // Incluir empresa para heredar codigo_empresa
@@ -44,6 +49,18 @@ export const getSedeById = async (req: Request, res: Response) => {
 // Crear una nueva sede
 export const createSede = async (req: Request, res: Response) => {
     try {
+        const { codigo_sede } = req.body;
+        
+        if (codigo_sede) {
+            const existingSede = await prisma.sedes.findFirst({
+                where: { codigo_sede },
+            });
+
+            if (existingSede) {
+                return res.status(400).json({ error: 'El código de sede ya existe' });
+            }
+        }
+
         const sede = await prisma.sedes.create({
             data: req.body,
         });
@@ -59,6 +76,21 @@ export const updateSede = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const sedeId = Array.isArray(id) ? id[0] : id;
+        const { codigo_sede } = req.body;
+
+        if (codigo_sede) {
+            const existingSede = await prisma.sedes.findFirst({
+                where: { 
+                    codigo_sede,
+                    id_sedes: { not: BigInt(sedeId) }
+                },
+            });
+
+            if (existingSede) {
+                return res.status(400).json({ error: 'El código de sede ya existe' });
+            }
+        }
+
         const sede = await prisma.sedes.update({
             where: { id_sedes: BigInt(sedeId) },
             data: req.body,

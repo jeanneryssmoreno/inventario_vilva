@@ -1,4 +1,4 @@
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient } from '../generated/prisma/index.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import dotenv from 'dotenv';
@@ -21,8 +21,8 @@ async function main() {
         update: {
             nombre: 'Vilva Corporation',
             razon_social: 'Vilva Corp S.A.S.',
-            nit: '900123456-7',
-            telefono: '+57 310 1234567',
+            nit: 'J-12345678-0',
+            telefono: '+58 212 1234567',
             email: 'info@vilva.com',
             direccion: 'Calle Principal 123',
             activo: true,
@@ -31,8 +31,8 @@ async function main() {
             codigo_empresa: 'VILVA001',
             nombre: 'Vilva Corporation',
             razon_social: 'Vilva Corp S.A.S.',
-            nit: '900123456-7',
-            telefono: '+57 310 1234567',
+            nit: 'J-12345678-0',
+            telefono: '+58 212 1234567',
             email: 'info@vilva.com',
             direccion: 'Calle Principal 123',
             activo: true,
@@ -49,6 +49,7 @@ async function main() {
         const sede1 = await prisma.sedes.create({
             data: {
                 nombre: 'Sede Principal',
+                departamento: 'Cundinamarca',
                 localidad: 'Bogotá',
                 activo: true,
                 empresa_id: empresa.id_empresa,
@@ -57,6 +58,7 @@ async function main() {
         const sede2 = await prisma.sedes.create({
             data: {
                 nombre: 'Sede Secundaria',
+                departamento: 'Antioquia',
                 localidad: 'Medellín',
                 activo: true,
                 empresa_id: empresa.id_empresa,
@@ -91,6 +93,7 @@ async function main() {
                     unidad_medida: 'm²',
                     responsable: 'Juan Pérez',
                     activo: true,
+                    departamento: 'Sistemas',
                 },
             });
 
@@ -112,12 +115,29 @@ async function main() {
                         unidad_medida: 'm²',
                         responsable: 'María García',
                         activo: true,
+                        departamento: 'Logística',
                     },
                 });
 
             console.log('✅ Almacén creado:', almacen2.nombre);
         }
     }
+
+    // Seed Tipos de Equipos
+    const tipos = [
+        'CPU', 'Monitor', 'Teclado', 'Mouse', 
+        'UPS', 'Regulador', 'Impresora', 
+        'Router', 'Antena'
+    ];
+
+    for (const nombre of tipos) {
+        await prisma.tipos_de_equipos.upsert({
+            where: { nombre },
+            update: {},
+            create: { nombre }
+        });
+    }
+    console.log(`✅ ${tipos.length} Tipos de equipos verificados/creados`);
 
     console.log('🎉 Seed completado exitosamente!');
 }

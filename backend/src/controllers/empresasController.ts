@@ -51,6 +51,18 @@ export const getEmpresaById = async (req: Request, res: Response) => {
 // Crear una nueva empresa
 export const createEmpresa = async (req: Request, res: Response) => {
     try {
+        const { codigo_empresa } = req.body;
+        
+        if (codigo_empresa) {
+            const existingEmpresa = await prisma.empresas.findFirst({
+                where: { codigo_empresa },
+            });
+
+            if (existingEmpresa) {
+                return res.status(400).json({ error: 'El código de empresa ya existe' });
+            }
+        }
+
         const empresa = await prisma.empresas.create({
             data: req.body,
         });
@@ -66,6 +78,21 @@ export const updateEmpresa = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const empresaId = Array.isArray(id) ? id[0] : id;
+        const { codigo_empresa } = req.body;
+
+        if (codigo_empresa) {
+             const existingEmpresa = await prisma.empresas.findFirst({
+                where: { 
+                    codigo_empresa,
+                    id_empresa: { not: BigInt(empresaId) }
+                },
+            });
+
+            if (existingEmpresa) {
+                return res.status(400).json({ error: 'El código de empresa ya existe' });
+            }
+        }
+
         const empresa = await prisma.empresas.update({
             where: { id_empresa: BigInt(empresaId) },
             data: req.body,
