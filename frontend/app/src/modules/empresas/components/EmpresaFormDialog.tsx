@@ -139,13 +139,14 @@ const EmpresaFormDialog = ({ open, empresa, onClose }: EmpresaFormDialogProps) =
                                 rules={{
                                     required: 'El R.I.F es requerido',
                                     pattern: {
-                                        value: /^[0-9-]+$/,
-                                        message: 'Solo números y guiones',
+                                        value: /^[VJEPG]-\d{8}-\d$/,
+                                        message: 'Formato inválido. Debe ser: Letra-12345678-0 (Ej: J-12345678-0)',
                                     },
                                 }}
                                 textFieldProps={{ 
                                     size: 'medium',
-                                    placeholder: 'J-12345678-9'
+                                    placeholder: 'J-12345678-0',
+                                    helperText: 'Formato: V, J, E, P o G seguido de 8 dígitos y 1 dígito verificador'
                                 }}
                             />
                         </Grid>

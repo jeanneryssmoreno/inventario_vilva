@@ -78,8 +78,8 @@ const EquipoFormPage = () => {
     const handleSubmit = useCallback(
         (values: EquipoFormValues) => {
             const dto: CreateEquipoDto = {
-                hostname: values.equipo.hot || undefined,
-                ip_address: values.equipo.ip || undefined,
+                hostname: values.especificaciones.hot || undefined,
+                ip_address: values.especificaciones.ip || undefined,
                 numero_activo: values.equipo.numeroActivo || undefined,
                 modelo: values.equipo.modelo || undefined,
                 serial: values.equipo.serial,
@@ -87,6 +87,7 @@ const EquipoFormPage = () => {
                 almacen_id: almacenId ? Number(almacenId) : undefined,
                 sede_id: sedeId ? Number(sedeId) : undefined,
                 usuario_pc: values.usuario.usuarioPc || undefined,
+                observaciones: values.equipo.observaciones || undefined,
                 procesador: values.especificaciones.procesador || undefined,
                 ram: values.especificaciones.ram || undefined,
                 disco: values.especificaciones.disco || undefined,
@@ -105,16 +106,17 @@ const EquipoFormPage = () => {
             usuarioPc: equipo.usuario_pc ?? '',
         },
         equipo: {
-            hot: equipo.hostname ?? '',
-            ip: equipo.ip_address ?? '',
             numeroActivo: equipo.numero_activo ?? '',
             tipoEquipo: equipo.tipos_de_equipos?.nombre ?? '',
             tipo_id: equipo.tipos_de_equipos?.id ? String(equipo.tipos_de_equipos.id) : '',
             marca: equipo.marcas?.nombre ?? '',
             modelo: equipo.modelo ?? '',
             serial: equipo.serial,
+            observaciones: equipo.observaciones ?? '',
         },
         especificaciones: {
+            hot: equipo.hostname ?? '',
+            ip: equipo.ip_address ?? '',
             procesador: equipo.procesador ?? '',
             ram: equipo.ram ?? '',
             disco: equipo.disco ?? '',

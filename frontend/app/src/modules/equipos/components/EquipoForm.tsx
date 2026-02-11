@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
@@ -25,16 +25,17 @@ export type EquipoFormValues = {
         usuarioPc: string;
     };
     equipo: {
-        hot: string;
-        ip: string;
         numeroActivo: string;
         tipoEquipo: string;
         tipo_id?: string; // ID del tipo seleccionado
         marca: string;
         modelo: string;
         serial: string;
+        observaciones?: string;
     };
     especificaciones: {
+        hot: string;
+        ip: string;
         procesador: string;
         ram: string;
         disco: string;
@@ -87,7 +88,7 @@ const EquipoForm = ({
         (a.codigo?.toLowerCase() || '').includes(warehouseFilter.toLowerCase())
     );
 
-    const { control, handleSubmit, setValue } = useForm<EquipoFormValues>({
+    const { control, handleSubmit, setValue, watch } = useForm<EquipoFormValues>({
         defaultValues: {
             usuario: {
                 departamento: departamento, // Heredado de la sede
@@ -95,16 +96,17 @@ const EquipoForm = ({
                 usuarioPc: '',
             },
             equipo: {
-                hot: '',
-                ip: '',
                 numeroActivo: '',
                 tipoEquipo: '',
                 tipo_id: '',
                 marca: '',
                 modelo: '',
                 serial: '',
+                observaciones: '',
             },
             especificaciones: {
+                hot: '',
+                ip: '',
                 procesador: '',
                 ram: '',
                 disco: '',
@@ -118,6 +120,23 @@ const EquipoForm = ({
         queryKey: ['tiposEquipos'],
         queryFn: getTiposEquipos,
     });
+
+    // Detectar si el tipo seleccionado es CPU
+    const selectedTipoId = watch('equipo.tipo_id');
+    const selectedTipo = tiposEquipos.find(t => t.id_tipos_equipos === selectedTipoId);
+    const isCPU = selectedTipo?.nombre?.toLowerCase() === 'cpu';
+
+    // Limpiar especificaciones cuando no es CPU
+    useEffect(() => {
+        if (!isCPU && selectedTipoId) {
+            setValue('especificaciones.hot', '');
+            setValue('especificaciones.ip', '');
+            setValue('especificaciones.procesador', '');
+            setValue('especificaciones.ram', '');
+            setValue('especificaciones.disco', '');
+            setValue('especificaciones.sistemaOperativo', '');
+        }
+    }, [isCPU, selectedTipoId, setValue]);
 
     return (
         <Box component={Paper} sx={{ p: 3, position: 'relative' }}>
@@ -261,34 +280,6 @@ const EquipoForm = ({
                     <Grid container spacing={2}>
                         <Grid size={{ xs: 12, md: 6 }}>
                             <Controller
-                                name="equipo.hot"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="HOST"
-                                        fullWidth
-                                        size="small"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="equipo.ip"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="IP"
-                                        fullWidth
-                                        size="small"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
                                 name="equipo.numeroActivo"
                                 control={control}
                                 render={({ field }) => (
@@ -374,75 +365,123 @@ const EquipoForm = ({
                                 )}
                             />
                         </Grid>
+                        <Grid size={{ xs: 12 }}>
+                            <Controller
+                                name="equipo.observaciones"
+                                control={control}
+                                render={({ field }) => (
+                                    <TextField
+                                        {...field}
+                                        label="Observaciones"
+                                        fullWidth
+                                        size="small"
+                                        multiline
+                                        rows={3}
+                                        placeholder="Comentarios adicionales sobre el equipo..."
+                                    />
+                                )}
+                            />
+                        </Grid>
                     </Grid>
                 </Box>
 
-                {/* Sección inferior: Especificaciones técnicas */}
-                <Box mb={3}>
-                    <Typography variant="h6" gutterBottom>
-                        Especificaciones técnicas
-                    </Typography>
-                    <Grid container spacing={2}>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="especificaciones.procesador"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="Procesador"
-                                        fullWidth
-                                        size="small"
-                                    />
-                                )}
-                            />
+
+                {/* Sección inferior: Especificaciones técnicas (solo para CPU) */}
+                {isCPU && (
+                    <Box mb={3}>
+                        <Typography variant="h6" gutterBottom>
+                            Especificaciones técnicas
+                        </Typography>
+                        <Grid container spacing={2}>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.hot"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="HOST"
+                                            fullWidth
+                                            size="small"
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.ip"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="IP"
+                                            fullWidth
+                                            size="small"
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.procesador"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="Procesador"
+                                            fullWidth
+                                            size="small"
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.ram"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="RAM"
+                                            fullWidth
+                                            size="small"
+                                            placeholder="Ej: 16 GB"
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.disco"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="Disco"
+                                            fullWidth
+                                            size="small"
+                                            placeholder="Ej: 512 GB SSD"
+                                        />
+                                    )}
+                                />
+                            </Grid>
+                            <Grid size={{ xs: 12, md: 6 }}>
+                                <Controller
+                                    name="especificaciones.sistemaOperativo"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <TextField
+                                            {...field}
+                                            label="S.O (Sistema Operativo)"
+                                            fullWidth
+                                            size="small"
+                                        />
+                                    )}
+                                />
+                            </Grid>
                         </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="especificaciones.ram"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="RAM"
-                                        fullWidth
-                                        size="small"
-                                        placeholder="Ej: 16 GB"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="especificaciones.disco"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="Disco"
-                                        fullWidth
-                                        size="small"
-                                        placeholder="Ej: 512 GB SSD"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <Controller
-                                name="especificaciones.sistemaOperativo"
-                                control={control}
-                                render={({ field }) => (
-                                    <TextField
-                                        {...field}
-                                        label="S.O (Sistema Operativo)"
-                                        fullWidth
-                                        size="small"
-                                    />
-                                )}
-                            />
-                        </Grid>
-                    </Grid>
-                </Box>
+                    </Box>
+                )}
 
                 <Box display="flex" justifyContent="flex-end" gap={2} mt={2}>
                     <Button variant="outlined" color="inherit" onClick={onCancel}>

@@ -25,7 +25,18 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Chip from '@mui/material/Chip';
 import { getEquipos, deleteEquipo } from '../../../services/equiposService';
+import { getAlmacen } from '../../../services/almacenesService';
+import { getTiposEquipos } from '../../../services/tiposEquiposService';
 import type { Equipo } from '../../../services/equiposService';
 
 import { alpha, useTheme } from '@mui/material/styles';
@@ -41,6 +52,10 @@ const EquiposListPage = () => {
     const [idToDelete, setIdToDelete] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    
+    // Estados para filtros
+    const [searchTerm, setSearchTerm] = useState('');
+    const [tipoFilter, setTipoFilter] = useState('');
 
     const filters = {
         almacen_id: almacenId ? Number(almacenId) : undefined,
@@ -63,7 +78,31 @@ const EquiposListPage = () => {
         queryFn: () => getEquipos(filtersWithPagination),
     });
 
-    const equiposFiltrados = (equiposRaw as Equipo[]) ?? [];
+    // Query para obtener datos del almacén
+    const { data: almacen } = useQuery({
+        queryKey: ['almacen', almacenId],
+        queryFn: () => getAlmacen(almacenId!),
+        enabled: !!almacenId,
+    });
+
+    // Query para obtener tipos de equipos
+    const { data: tiposEquipos = [] } = useQuery({
+        queryKey: ['tiposEquipos'],
+        queryFn: getTiposEquipos,
+    });
+
+
+    const equiposFiltrados = ((equiposRaw as Equipo[]) ?? []).filter((equipo) => {
+        // Filtro por búsqueda (serial o hostname)
+        const matchesSearch = !searchTerm || 
+            equipo.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            equipo.hostname?.toLowerCase().includes(searchTerm.toLowerCase());
+
+        // Filtro por tipo
+        const matchesTipo = !tipoFilter || equipo.tipos_de_equipos?.id === Number(tipoFilter);
+
+        return matchesSearch && matchesTipo;
+    });
 
     const deleteMutation = useMutation({
         mutationFn: deleteEquipo,
@@ -130,10 +169,13 @@ const EquiposListPage = () => {
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={4}>
                 <Box>
                     <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-                        Equipos
+                        Equipos {almacen && `- ${almacen.nombre}`}
                     </Typography>
                     <Typography variant="body1" color="text.secondary">
-                        Listado completo de hardware y dispositivos tecnológicos.
+                        {almacen 
+                            ? `Listado de equipos del almacén ${almacen.nombre}` 
+                            : 'Listado completo de hardware y dispositivos tecnológicos.'
+                        }
                     </Typography>
                 </Box>
                 {empresaId && sedeId && almacenId && (
@@ -150,6 +192,60 @@ const EquiposListPage = () => {
                         Nuevo equipo
                     </Button>
                 )}
+            </Box>
+
+            {/* Filtros */}
+            <Box sx={{ mb: 3 }}>
+                <Grid container spacing={2} alignItems="center">
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <TextField
+                            fullWidth
+                            size="small"
+                            placeholder="Buscar por serial o hostname..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon fontSize="small" />
+                                    </InputAdornment>
+                                ),
+                            }}
+                        />
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                        <FormControl fullWidth size="small">
+                            <InputLabel>Tipo de Equipo</InputLabel>
+                            <Select
+                                value={tipoFilter}
+                                label="Tipo de Equipo"
+                                onChange={(e) => setTipoFilter(e.target.value)}
+                            >
+                                <MenuItem value="">Todos</MenuItem>
+                                {tiposEquipos.map((tipo) => (
+                                    <MenuItem key={tipo.id_tipos_equipos} value={tipo.id_tipos_equipos}>
+                                        {tipo.nombre}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
+                    </Grid>
+                    {(searchTerm || tipoFilter) && (
+                        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                size="small"
+                                onClick={() => {
+                                    setSearchTerm('');
+                                    setTipoFilter('');
+                                }}
+                            >
+                                Limpiar filtros
+                            </Button>
+                        </Grid>
+                    )}
+                </Grid>
             </Box>
 
             <Card sx={{ overflow: 'hidden' }}>
